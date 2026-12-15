@@ -46,4 +46,4 @@ Node 22 or newer, pnpm 11. The tests create temporary git repositories and start
 
 1. Bump `version` in `package.json` and commit.
 2. Tag it: `git tag v<version>` and push the tag.
-3. The `publish.yml` workflow lints, tests and publishes to npmjs (with provenance) and to GitHub Packages, then creates the GitHub release. If the version is already on npmjs (published by hand), it skips npmjs and still publishes to GitHub Packages.
+3. The `publish.yml` workflow lints, tests and publishes to npmjs (with provenance) and to GitHub Packages, then creates the GitHub release. If the version is already on npmjs (published by hand), it skips npmjs and still publishes to GitHub Packages. After a manual `npm publish`, wait until `npm view @suricato-co/suricato-host@<version> version` prints the version before pushing the tag: npmjs takes a few minutes to show a new version, and until then the workflow tries to publish it again and fails with a 404.
