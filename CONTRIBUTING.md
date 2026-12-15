@@ -23,6 +23,7 @@ Node 22 or newer, pnpm 11. The tests create temporary git repositories and start
 - **No semicolons, single quotes, no trailing commas, 2 spaces.**
 - **Imports:** Node modules and packages first, then relative files, with a blank line between the groups.
 - **English names** for everything: identifiers, files, values and messages.
+- **File and folder names in kebab-case**: `validate-config.js`, `package-manager/`. Inside the code, functions keep camelCase (`validateConfig`).
 - **No `console`.** Output goes through the `logger` (it writes to the streams it receives), which keeps the code testable.
 - **Side effects at the edges.** Anything that runs `git`, `adb`, `xcrun` or a package manager receives an `exec` function, so the decision logic can be tested with a fake one.
 
@@ -30,8 +31,8 @@ Node 22 or newer, pnpm 11. The tests create temporary git repositories and start
 
 ## Tests
 
-- Every test sits next to the file it tests, with the same name plus `.test.js`: `src/config/validateConfig.js` is tested by `src/config/validateConfig.test.js`. There are no `__tests__` folders.
-- The end-to-end test of the command is `bin/suricatoHost.test.js`. It builds a fake host as a bare git repository and a fake mini app (helpers in `bin/suricatoHost.fixtures.js`), then runs the real CLI as a child process.
+- Every test sits next to the file it tests, with the same name plus `.test.js`: `src/config/validate-config.js` is tested by `src/config/validate-config.test.js`. There are no `__tests__` folders.
+- The end-to-end test of the command is `bin/suricato-host.test.js`. It builds a fake host as a bare git repository and a fake mini app (helpers in `bin/suricato-host.fixtures.js`), then runs the real CLI as a child process.
 - Test files (`*.test.js`, `*.fixtures.js`) are left out of the published package.
 - Every bug fix comes with a test that fails without it.
 

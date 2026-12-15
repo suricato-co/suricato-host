@@ -1,4 +1,4 @@
-import { createCliError, EXIT_CODES } from '../../cli/cliError.js'
+import { createCliError, EXIT_CODES } from '../../cli/cli-error.js'
 import { NOT_FOUND_CODE } from '../../processes/exec.js'
 
 const XCODE_HINT = 'Install Xcode, open it once, and run `sudo xcode-select -s /Applications/Xcode.app`.'

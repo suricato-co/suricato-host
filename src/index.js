@@ -1,3 +1,3 @@
-import { defineConfig } from './config/defineConfig.js'
+import { defineConfig } from './config/define-config.js'
 
 export { defineConfig }

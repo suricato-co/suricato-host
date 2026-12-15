@@ -1,4 +1,4 @@
-import { createCliError, EXIT_CODES } from '../../cli/cliError.js'
+import { createCliError, EXIT_CODES } from '../../cli/cli-error.js'
 import { NOT_FOUND_CODE } from '../../processes/exec.js'
 
 const ADB_HINT = 'Install the Android SDK platform-tools and make sure `adb` is in your PATH.'

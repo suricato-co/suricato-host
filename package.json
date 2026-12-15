@@ -24,7 +24,7 @@
     "node": ">=22"
   },
   "bin": {
-    "suricato-host": "./bin/suricatoHost.js"
+    "suricato-host": "./bin/suricato-host.js"
   },
   "exports": {
     ".": "./src/index.js",

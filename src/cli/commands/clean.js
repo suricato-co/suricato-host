@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 
-import { loadConfig } from '../../config/loadConfig.js'
-import { getCacheDirectory, getCacheRoot } from '../../git/getCacheDirectory.js'
+import { loadConfig } from '../../config/load-config.js'
+import { getCacheDirectory, getCacheRoot } from '../../git/get-cache-directory.js'
 
 const removeDirectory = async ({ directory, logger }) => {
   if (!existsSync(directory)) {

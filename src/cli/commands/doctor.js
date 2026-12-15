@@ -1,13 +1,13 @@
 import { existsSync } from 'node:fs'
 
-import { loadConfig } from '../../config/loadConfig.js'
-import { resolveMiniApp } from '../../config/resolveDefaults.js'
-import { getCacheDirectory, getCacheRoot } from '../../git/getCacheDirectory.js'
-import { resolveRemoteRef } from '../../git/resolveRef.js'
+import { loadConfig } from '../../config/load-config.js'
+import { resolveMiniApp } from '../../config/resolve-defaults.js'
+import { getCacheDirectory, getCacheRoot } from '../../git/get-cache-directory.js'
+import { resolveRemoteRef } from '../../git/resolve-ref.js'
 import { parseDevices } from '../../native/android/adb.js'
-import { isPortFree } from '../../network/isPortFree.js'
-import { detectPackageManager } from '../../packageManager/detectPackageManager.js'
-import { createCliError, EXIT_CODES } from '../cliError.js'
+import { isPortFree } from '../../network/is-port-free.js'
+import { detectPackageManager } from '../../package-manager/detect-package-manager.js'
+import { createCliError, EXIT_CODES } from '../cli-error.js'
 
 const MINIMUM_NODE_MAJOR = 22
 

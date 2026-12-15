@@ -1,4 +1,4 @@
-import { PACKAGE_MANAGERS } from '../packageManager/detectPackageManager.js'
+import { PACKAGE_MANAGERS } from '../package-manager/detect-package-manager.js'
 
 const SCHEMA = {
   host: {
