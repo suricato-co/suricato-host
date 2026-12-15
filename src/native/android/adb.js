@@ -154,4 +154,74 @@ const launchApp = async (exec, serial, applicationId) => {
   }
 }
 
-export { getDeviceKey, isAppInstalled, launchApp, listDevices, parseDevices, parseLauncherActivity, reversePorts, selectDevice }
+const LOCAL_NETWORK_PERMISSION = 'android.permission.ACCESS_LOCAL_NETWORK'
+
+const LOCAL_NETWORK_MIN_SDK = 37
+
+const getSdkLevel = async (exec, serial) => {
+  const result = await exec('adb', ['-s', serial, 'shell', 'getprop', 'ro.build.version.sdk'])
+
+  const level = Number.parseInt(result.stdout.trim(), 10)
+
+  return result.code === 0 && Number.isInteger(level) ? level : null
+}
+
+const parsePermissionState = (output, permission) => {
+  const match = output.match(new RegExp(`${permission.replaceAll('.', '\\.')}: granted=(true|false)`))
+
+  if (!match) {
+    return 'not-requested'
+  }
+
+  return match[1] === 'true' ? 'granted' : 'denied'
+}
+
+const allowLocalNetwork = async (exec, serial, applicationId) => {
+  const sdk = await getSdkLevel(exec, serial)
+
+  if (sdk === null || sdk < LOCAL_NETWORK_MIN_SDK) {
+    return { permission: LOCAL_NETWORK_PERMISSION, sdk, status: 'not-needed' }
+  }
+
+  const dump = await exec('adb', ['-s', serial, 'shell', 'dumpsys', 'package', applicationId])
+
+  const state = dump.code === 0 ? parsePermissionState(dump.stdout, LOCAL_NETWORK_PERMISSION) : 'not-requested'
+
+  if (state === 'granted') {
+    return { permission: LOCAL_NETWORK_PERMISSION, sdk, status: 'already-granted' }
+  }
+
+  if (state === 'not-requested') {
+    return { permission: LOCAL_NETWORK_PERMISSION, sdk, status: 'not-requested' }
+  }
+
+  const result = await exec('adb', ['-s', serial, 'shell', 'pm', 'grant', applicationId, LOCAL_NETWORK_PERMISSION])
+
+  const output = `${result.stdout}${result.stderr}`.trim()
+
+  if (result.code !== 0 || /Exception|Error/.test(output)) {
+    return { error: output.split('\n')[0], permission: LOCAL_NETWORK_PERMISSION, sdk, status: 'failed' }
+  }
+
+  return { permission: LOCAL_NETWORK_PERMISSION, sdk, status: 'granted' }
+}
+
+const restartApp = async (exec, serial, applicationId) => {
+  await exec('adb', ['-s', serial, 'shell', 'am', 'force-stop', applicationId])
+
+  await launchApp(exec, serial, applicationId)
+}
+
+export {
+  allowLocalNetwork,
+  getDeviceKey,
+  isAppInstalled,
+  launchApp,
+  listDevices,
+  parseDevices,
+  parseLauncherActivity,
+  parsePermissionState,
+  reversePorts,
+  restartApp,
+  selectDevice
+}

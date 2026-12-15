@@ -91,6 +91,42 @@ describeUnix('suricato-host (integration)', () => {
     expect(workspace.readLog('builds.log')).toHaveLength(2)
   })
 
+  it('grants the local network permission on Android 17 after a build and before opening', async () => {
+    workspace.setSdkLevel(37)
+
+    const first = await runTool(workspace, ['android'])
+
+    expect(first.output).toContain('Granted android.permission.ACCESS_LOCAL_NETWORK (Android API 37)')
+
+    expect(first.output).toContain('Restarting com.acme.host to use it')
+
+    expect(workspace.readLog('adb.log')).toContain('-s emulator-5554 shell pm grant com.acme.host android.permission.ACCESS_LOCAL_NETWORK')
+
+    expect(workspace.readLog('adb.log')).toContain('-s emulator-5554 shell am force-stop com.acme.host')
+
+    workspace.markInstalled()
+
+    const second = await runTool(workspace, ['android'])
+
+    expect(second.output).toContain('Native code unchanged, opening com.acme.host')
+
+    expect(second.output).not.toContain('Granted android.permission.ACCESS_LOCAL_NETWORK')
+
+    workspace.revokeLocalNetwork()
+
+    const third = await runTool(workspace, ['android'])
+
+    expect(third.output).toContain('Granted android.permission.ACCESS_LOCAL_NETWORK (Android API 37)')
+
+    expect(workspace.readLog('adb.log').filter((line) => line.includes('pm grant'))).toHaveLength(2)
+  })
+
+  it('leaves the permission alone before Android 17', async () => {
+    await runTool(workspace, ['android'])
+
+    expect(workspace.readLog('adb.log').some((line) => line.includes('pm grant') || line.includes('dumpsys'))).toBe(false)
+  })
+
   it('uses --host-path without touching the cache', async () => {
     const result = await runTool(workspace, ['start', '--host-path', workspace.hostSource])
 

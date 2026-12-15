@@ -52,6 +52,26 @@ const warmUpHostBundle = async ({ host, logger, nextStep, platform }) => {
   logger.warn(`Could not warm up the bundle (${result.error ?? `HTTP ${result.status}`}). Going on; set host.warmup to the right path, or to false.`)
 }
 
+const reportLocalNetwork = (logger, access) => {
+  if (access.status === 'granted') {
+    logger.info(logger.colors.dim(`  Granted ${access.permission} (Android API ${access.sdk}), so the app can reach the dev servers`))
+
+    return
+  }
+
+  if (access.status === 'failed') {
+    logger.warn(`Could not grant ${access.permission} (${access.error}). If the app shows "Unable to load script", accept the permission prompt on the device.`)
+  }
+}
+
+const allowLocalNetwork = async ({ appId, deviceId, exec, logger, target }) => {
+  const access = await target.allowLocalNetwork(exec, deviceId, appId)
+
+  reportLocalNetwork(logger, access)
+
+  return access.status === 'granted'
+}
+
 const runOnDevice = async ({ env, exec, flags, host, lifecycle, logger, miniApp, nextStep, platform, stateFile }) => {
   const target = PLATFORMS[platform]
 
@@ -82,7 +102,13 @@ const runOnDevice = async ({ env, exec, flags, host, lifecycle, logger, miniApp,
   if (!reason) {
     nextStep(`Native code unchanged, opening ${appId}`)
 
-    await target.launchApp(exec, deviceId, appId)
+    const granted = await allowLocalNetwork({ appId, deviceId, exec, logger, target })
+
+    if (granted) {
+      await target.restartApp(exec, deviceId, appId)
+    } else {
+      await target.launchApp(exec, deviceId, appId)
+    }
 
     return { built: false, deviceId }
   }
@@ -113,6 +139,12 @@ const runOnDevice = async ({ env, exec, flags, host, lifecycle, logger, miniApp,
     ...previous,
     native: { ...previous.native, [stateKey]: fingerprint }
   }))
+
+  if (appId && await allowLocalNetwork({ appId, deviceId, exec, logger, target })) {
+    logger.info(logger.colors.dim(`  Restarting ${appId} to use it`))
+
+    await target.restartApp(exec, deviceId, appId)
+  }
 
   return { built: true, deviceId }
 }

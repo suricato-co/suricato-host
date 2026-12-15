@@ -305,6 +305,7 @@ Códigos de saída: `0` ok (Ctrl+C incluído), `1` config ou argumentos, `2` amb
 | Aparelho | `adb reverse` (Android) | Igual |
 | Warm-up | Pede o bundle do host e espera compilar | Igual (segundos, o dev server guarda em cache) |
 | App nativo | Compila e instala | Só se algum arquivo em `nativePaths` mudou, ou se o app sumiu. Senão, só abre. O estado do build é guardado por aparelho: emulador pelo nome do AVD (o serial muda a cada boot), aparelho real pelo serial, simulador pelo UDID. |
+| Rede local (Android 17+) | Concede a `android.permission.ACCESS_LOCAL_NETWORK` se o app pede e ainda não tem, e reabre o app ([detalhes](#a-permissão-de-rede-local-android-17)) | Só quando a permissão está faltando |
 
 O clone do cache é descartável. Se alguém editar à mão, a ferramenta se recusa a mexer nele e pede para você rodar `suricato-host clean`. Para mexer no host e no mini app ao mesmo tempo, use `--host-path ../meu-host`.
 
@@ -407,6 +408,19 @@ Sem isso, o app pode pedir o bundle enquanto ele ainda compila e travar em "Bund
 - Se a sua entrada tem outro nome, escreva o caminho: `warmup: '/main.bundle?platform={platform}&dev=true'`.
 - `warmup: false` desliga. Se o warm-up falhar, o suricato-host mostra um aviso e segue.
 
+### A permissão de rede local (Android 17+)
+
+A partir do Android 17 (API 37), o app precisa da permissão `android.permission.ACCESS_LOCAL_NETWORK` para falar com os dev servers, mesmo pelo `adb reverse`. Sem ela, a build de debug mostra "Unable to load script". O React Native declara essa permissão no manifesto das builds de debug, então o app pode pedir, mas alguém precisa aceitar o aviso.
+
+O suricato-host concede a permissão no `suricato-host android`, para ninguém precisar tocar no aviso nem lembrar de um comando do `adb`:
+
+1. Lê o nível de API do aparelho (`adb shell getprop ro.build.version.sdk`). Abaixo de 37, não faz nada.
+2. Confere o app com `adb shell dumpsys package <applicationId>`. Se o app não pede a permissão, ou já tem, não faz nada.
+3. Senão, roda `adb shell pm grant <applicationId> android.permission.ACCESS_LOCAL_NETWORK` e mostra `Granted android.permission.ACCESS_LOCAL_NETWORK (Android API 37)`.
+4. Reabre o app (`adb shell am force-stop` e abre de novo), porque um app que já estava aberto não tenta o dev server de novo sozinho.
+
+Isso roda depois de um build e antes de abrir o app. Se a concessão falhar, o suricato-host mostra um aviso e segue: aceite o aviso no aparelho. A permissão só existe na build de debug que o app declara; o suricato-host nunca mexe no seu manifesto.
+
 ### Variáveis que o suricato-host passa aos seus comandos
 
 Todo comando que o suricato-host sobe (`start`, `install`, `run`) recebe algumas variáveis de ambiente a mais. Você pode usá-las dentro dos seus próprios comandos:
@@ -447,6 +461,8 @@ Outro bundler ainda está rodando (talvez num terminal esquecido). O `lsof -i :8
 <summary><b>O app abre em branco, fica em "Bundling… 9%" ou mostra "Unable to load script"</b></summary>
 
 O app pediu o bundle enquanto o dev server ainda compilava pela primeira vez. A etapa de warm-up evita isso. Confira se o `host.warmup` aponta para o bundle de entrada (o padrão é o do React Native: `/index.bundle?platform={platform}&dev=true`). Se o warm-up mostrar um aviso, corrija o caminho. Para destravar uma sessão que já travou, recarregue com `R` `R`.
+
+No Android 17 (API 37) ou mais novo, "Unable to load script" também pode ser a falta da permissão de rede local. O suricato-host concede a permissão quando o app pede ([detalhes](#a-permissão-de-rede-local-android-17)); se ele mostrou um aviso em vez disso, aceite o aviso no aparelho.
 </details>
 
 <details>

@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -129,6 +129,9 @@ case "$*" in
   devices) printf 'List of devices attached\\nemulator-5554\\tdevice\\n\\n' ;;
   *"pm path"*) if [ -f "${path.join(root, 'installed')}" ]; then echo "package:/data/app/base.apk"; fi ;;
   *"resolve-activity"*) printf 'priority=0 preferredOrder=0\\ncom.acme.host/.MainActivity\\n' ;;
+  *"getprop ro.build.version.sdk"*) if [ -f "${path.join(root, 'sdk')}" ]; then cat "${path.join(root, 'sdk')}"; else echo 35; fi ;;
+  *"dumpsys package"*) if [ -f "${path.join(root, 'local-network')}" ]; then echo "android.permission.ACCESS_LOCAL_NETWORK: granted=true"; else echo "android.permission.ACCESS_LOCAL_NETWORK: granted=false"; fi ;;
+  *"pm grant"*) touch "${path.join(root, 'local-network')}" ;;
   *) ;;
 esac
 `)
@@ -164,7 +167,9 @@ esac
     miniAppPort,
     readLog,
     repository,
-    root
+    revokeLocalNetwork: () => rmSync(path.join(root, 'local-network'), { force: true }),
+    root,
+    setSdkLevel: (level) => write(path.join(root, 'sdk'), `${level}\n`)
   }
 }
 
