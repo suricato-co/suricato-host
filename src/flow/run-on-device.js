@@ -93,7 +93,7 @@ const runOnDevice = async ({ env, exec, flags, host, lifecycle, logger, miniApp,
 
   logger.info(logger.colors.dim(`  $ ${command}`))
 
-  const runEnv = resolveHostEnv({ deviceId, env, host, logger, miniApp, platform })
+  const runEnv = resolveHostEnv({ deviceId, env, host, logger, miniApp })
 
   const result = await runCommand(command, { cwd: host.directory, env: { ...runEnv, ...target.getRunEnv(deviceId) } })
 

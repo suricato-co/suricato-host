@@ -259,7 +259,7 @@ That's all: the host dev server (and the native build) start with `LOCAL_REMOTES
 - If your host already loads every remote from localhost in development, you don't need `env`.
 - `miniApp.env` works the same way, for your mini app dev server.
 
-Want to reuse values that suricato-host already knows, like the mini app name or the chosen device? See [Under the hood](#under-the-hood).
+Need a value suricato-host already knows, like the device it picked? See [Variables suricato-host gives your commands](#variables-suricato-host-gives-your-commands).
 
 ## Commands
 
@@ -377,7 +377,7 @@ To avoid writing the device twice, see [Variables suricato-host gives your comma
 
 ## Under the hood
 
-The examples above only use values you write yourself. This section explains the things suricato-host figures out or passes back to you on its own. You never need them to get started, but it is good to know they exist.
+The examples above only use values you write yourself. This section explains what suricato-host figures out or adds on its own. You never need it to get started, but it is good to know it exists.
 
 ### Defaults: what suricato-host fills in
 
@@ -432,41 +432,6 @@ When the same variable exists in more than one place, the last one wins: your sh
 When you run suricato-host through your package manager (`npm run host`, `yarn host`), that package manager adds variables meant for **your** project: `npm_*`, `INIT_CWD`, your `node_modules/.bin` in `PATH` and, with Yarn Plug'n'Play, its loader in `NODE_OPTIONS`. If the host saw them, it could run your mini app's tools or crash (a Yarn PnP loader from another project breaks module resolution).
 
 So the host's `install`, `start` and `run` get your environment **without** those entries. Your mini app's own `start` keeps them, since they belong to it.
-
-### `env` as a function
-
-`env` can be a function instead of an object. This is the only place where suricato-host passes values back into your config, so read this before using it.
-
-**What happens, step by step:**
-
-1. You write a function in `env` instead of an object.
-2. Right before starting the host (and again before the native build), suricato-host calls that function once.
-3. It passes **one argument**: an object that suricato-host builds from your config and your machine. You never write this object yourself.
-4. Whatever object your function returns is used exactly like `env: { ... }`.
-
-**What the argument contains, and where each value comes from:**
-
-| Value | Comes from |
-|---|---|
-| `miniApp.name` | `miniApp.name` in your config, or your `package.json` name without the scope ([Defaults](#defaults-what-suricato-host-fills-in)). |
-| `miniApp.port` | `miniApp.port` in your config. |
-| `miniApp.directory` | The folder where you ran the command. |
-| `host.port` | `host.port` in your config. |
-| `host.ref` | `host.ref` in your config, or `--ref`. |
-| `host.directory` | The cached clone, or your `--host-path`. |
-| `platform` | `'android'` on `suricato-host android`, `'ios'` on `suricato-host ios`, `null` on `start`. |
-
-**Example.** This function reads only the mini app name:
-
-```js
-env: ({ miniApp }) => ({ LOCAL_REMOTES: miniApp.name })
-```
-
-In a repository whose `package.json` says `"name": "@acme/cart"` and whose config has no `miniApp.name`, suricato-host calls it with `miniApp.name` equal to `cart`, the function returns `{ LOCAL_REMOTES: 'cart' }`, and the host starts with `LOCAL_REMOTES=cart`. That is the same as writing `env: { LOCAL_REMOTES: 'cart' }`.
-
-**When to use it:** only when one config file is shared by several mini apps (copied by a script, for example), so each one fills in its own name. With one config per mini app, write the object: it is easier to read.
-
-Values are turned into strings, and `undefined` removes a variable. `miniApp.env` accepts a function the same way.
 
 ## Troubleshooting
 

@@ -1,22 +1,3 @@
-import { createCliError, EXIT_CODES } from '../cli/cli-error.js'
-
-const evaluateEnv = (env, context, at) => {
-  if (typeof env !== 'function') {
-    return env ?? {}
-  }
-
-  const result = env(context)
-
-  if (typeof result !== 'object' || result === null || Array.isArray(result)) {
-    throw createCliError({
-      exitCode: EXIT_CODES.config,
-      message: `${at} must return an object.`
-    })
-  }
-
-  return result
-}
-
 const mergeEnv = (...layers) => {
   const merged = {}
 
@@ -35,6 +16,6 @@ const mergeEnv = (...layers) => {
   return merged
 }
 
-const resolveEnv = ({ at, base = process.env, context, env, tool = {} }) => mergeEnv(base, tool, evaluateEnv(env, context, at))
+const resolveEnv = ({ base = process.env, env = {}, tool = {} }) => mergeEnv(base, tool, env)
 
 export { mergeEnv, resolveEnv }

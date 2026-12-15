@@ -22,7 +22,7 @@ describe('validateConfig', () => {
     const config = createConfig({
       host: {
         android: { applicationId: 'com.acme', extraPorts: [9002], run: 'pnpm android' },
-        env: () => ({}),
+        env: { LOCAL_REMOTES: 'cart' },
         install: 'pnpm install',
         ios: { bundleId: 'com.acme', run: 'pnpm ios' },
         mode: 'source',
@@ -58,7 +58,7 @@ describe('validateConfig', () => {
       'host.mode must be one of "source", got "prebuilt"',
       'host.port must be a port number between 1 and 65535, got "8081"',
       'host.warmup must be a path like "/index.bundle?platform={platform}" or false, got true',
-      'miniApp.env must be an object or a function, got "A=1"'
+      'miniApp.env must be an object of variables, like { LOCAL_REMOTES: \'cart\' }, got "A=1"'
     ])
   })
 

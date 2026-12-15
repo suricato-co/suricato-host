@@ -18,7 +18,11 @@ const describe = (value) => {
     return `"${value}"`
   }
 
-  return typeof value === 'object' ? 'an object' : String(value)
+  if (['boolean', 'number', 'undefined'].includes(typeof value)) {
+    return String(value)
+  }
+
+  return /^[aeiou]/.test(typeof value) ? `an ${typeof value}` : `a ${typeof value}`
 }
 
 const distance = (left, right) => {
@@ -54,7 +58,7 @@ const suggest = (name, candidates) => {
 const checkValue = (rule, value, at) => {
   switch (rule.type) {
     case 'env':
-      return isPlainObject(value) || typeof value === 'function' ? [] : [`${at} must be an object or a function, got ${describe(value)}`]
+      return isPlainObject(value) ? [] : [`${at} must be an object of variables, like { LOCAL_REMOTES: 'cart' }, got ${describe(value)}`]
     case 'enum':
       return rule.values.includes(value) ? [] : [`${at} must be one of ${rule.values.map((item) => `"${item}"`).join(', ')}, got ${describe(value)}`]
     case 'port':

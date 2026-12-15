@@ -16,24 +16,14 @@ const createToolEnv = ({ deviceId = null, host, logger, miniApp }) => ({
   SURICATO_MINI_APP_PORT: miniApp.port
 })
 
-const createEnvContext = ({ host, miniApp, platform }) => ({
-  host: { directory: host.directory, port: host.port, ref: host.ref },
-  miniApp: { directory: miniApp.directory, name: miniApp.name, port: miniApp.port },
-  platform
-})
-
-const resolveHostEnv = ({ deviceId, env, host, logger, miniApp, platform }) => resolveEnv({
-  at: 'host.env',
+const resolveHostEnv = ({ deviceId, env, host, logger, miniApp }) => resolveEnv({
   base: cleanHostEnv(env, { miniAppDirectory: miniApp.directory }),
-  context: createEnvContext({ host, miniApp, platform }),
   env: host.env,
   tool: createToolEnv({ deviceId, host, logger, miniApp })
 })
 
-const resolveMiniAppEnv = ({ env, host, logger, miniApp, platform }) => resolveEnv({
-  at: 'miniApp.env',
+const resolveMiniAppEnv = ({ env, host, logger, miniApp }) => resolveEnv({
   base: env,
-  context: createEnvContext({ host, miniApp, platform }),
   env: miniApp.env,
   tool: createToolEnv({ host, logger, miniApp })
 })
@@ -88,7 +78,7 @@ const waitForServer = async ({ lifecycle, port, server, timeout }) => {
   return outcome
 }
 
-const serveApps = async ({ env, host, lifecycle, logger, miniApp, nextStep, platform }) => {
+const serveApps = async ({ env, host, lifecycle, logger, miniApp, nextStep }) => {
   nextStep('Starting dev servers')
 
   await assertPortsFree([
@@ -100,7 +90,7 @@ const serveApps = async ({ env, host, lifecycle, logger, miniApp, nextStep, plat
     color: logger.colors[PREFIX_COLORS[0]],
     command: miniApp.start,
     cwd: miniApp.directory,
-    env: resolveMiniAppEnv({ env, host, logger, miniApp, platform }),
+    env: resolveMiniAppEnv({ env, host, logger, miniApp }),
     label: miniApp.name,
     logger
   })
@@ -111,7 +101,7 @@ const serveApps = async ({ env, host, lifecycle, logger, miniApp, nextStep, plat
     color: logger.colors[PREFIX_COLORS[1]],
     command: host.start,
     cwd: host.directory,
-    env: resolveHostEnv({ env, host, logger, miniApp, platform }),
+    env: resolveHostEnv({ env, host, logger, miniApp }),
     label: 'host',
     logger
   })

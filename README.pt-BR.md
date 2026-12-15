@@ -261,7 +261,7 @@ Só isso: o dev server do host (e o build nativo) sobem com `LOCAL_REMOTES=cart`
 - Se o seu host já busca todos os remotes do localhost em desenvolvimento, você não precisa do `env`.
 - O `miniApp.env` funciona do mesmo jeito, para o dev server do seu mini app.
 
-Quer reaproveitar valores que o suricato-host já conhece, como o nome do mini app ou o aparelho escolhido? Veja [Por dentro](#por-dentro).
+Precisa de um valor que o suricato-host já conhece, como o aparelho que ele escolheu? Veja [Variáveis que o suricato-host passa aos seus comandos](#variáveis-que-o-suricato-host-passa-aos-seus-comandos).
 
 ## Comandos
 
@@ -379,7 +379,7 @@ Para não escrever o aparelho duas vezes, veja [Variáveis que o suricato-host p
 
 ## Por dentro
 
-Os exemplos acima só usam valores que você mesmo escreve. Esta seção explica o que o suricato-host descobre ou devolve para você sozinho. Você não precisa de nada disso para começar, mas é bom saber que existe.
+Os exemplos acima só usam valores que você mesmo escreve. Esta seção explica o que o suricato-host descobre ou adiciona sozinho. Você não precisa disso para começar, mas é bom saber que existe.
 
 ### Padrões: o que o suricato-host preenche
 
@@ -434,41 +434,6 @@ Quando a mesma variável existe em mais de um lugar, a última ganha: o seu shel
 Quando você roda o suricato-host pelo seu gerenciador (`npm run host`, `yarn host`), esse gerenciador adiciona variáveis feitas para o **seu** projeto: `npm_*`, `INIT_CWD`, o seu `node_modules/.bin` no `PATH` e, com o Plug'n'Play do Yarn, o carregador dele no `NODE_OPTIONS`. Se o host enxergasse isso, ele poderia rodar as ferramentas do seu mini app ou quebrar (um carregador PnP de outro projeto quebra a resolução de módulos).
 
 Por isso o `install`, o `start` e o `run` do host recebem o seu ambiente **sem** essas entradas. O `start` do seu mini app continua com elas, porque elas são dele.
-
-### `env` como função
-
-O `env` pode ser uma função em vez de um objeto. Este é o único lugar em que o suricato-host devolve valores para a sua config, então leia isto antes de usar.
-
-**O que acontece, passo a passo:**
-
-1. Você escreve uma função no `env`, em vez de um objeto.
-2. Logo antes de subir o host (e de novo antes do build nativo), o suricato-host chama essa função uma vez.
-3. Ele passa **um argumento**: um objeto que o suricato-host monta a partir da sua config e da sua máquina. Você nunca escreve esse objeto.
-4. O objeto que a sua função devolver é usado exatamente como `env: { ... }`.
-
-**O que o argumento traz, e de onde vem cada valor:**
-
-| Valor | Vem de |
-|---|---|
-| `miniApp.name` | O `miniApp.name` da sua config, ou o `name` do seu `package.json` sem o escopo ([Padrões](#padrões-o-que-o-suricato-host-preenche)). |
-| `miniApp.port` | O `miniApp.port` da sua config. |
-| `miniApp.directory` | A pasta onde você rodou o comando. |
-| `host.port` | O `host.port` da sua config. |
-| `host.ref` | O `host.ref` da sua config, ou o `--ref`. |
-| `host.directory` | O clone do cache, ou o seu `--host-path`. |
-| `platform` | `'android'` no `suricato-host android`, `'ios'` no `suricato-host ios`, `null` no `start`. |
-
-**Exemplo.** Esta função lê só o nome do mini app:
-
-```js
-env: ({ miniApp }) => ({ LOCAL_REMOTES: miniApp.name })
-```
-
-Num repositório cujo `package.json` diz `"name": "@acme/cart"` e cuja config não tem `miniApp.name`, o suricato-host chama a função com `miniApp.name` igual a `cart`. A função devolve `{ LOCAL_REMOTES: 'cart' }`, e o host sobe com `LOCAL_REMOTES=cart`. É o mesmo que escrever `env: { LOCAL_REMOTES: 'cart' }`.
-
-**Quando usar:** só quando um mesmo arquivo de config é compartilhado por vários mini apps (copiado por um script, por exemplo), para cada um preencher o próprio nome. Com uma config por mini app, escreva o objeto: é mais fácil de ler.
-
-Os valores viram texto, e `undefined` remove a variável. O `miniApp.env` aceita função do mesmo jeito.
 
 ## Problemas comuns
 

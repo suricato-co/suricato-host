@@ -37,7 +37,7 @@ const runFlow = async ({ context, platform = null, stage }) => {
 
   const miniApp = await resolveMiniApp(config.miniApp, cwd)
 
-  const { hostServer, miniAppServer } = await serveApps({ env, host, lifecycle, logger, miniApp, nextStep: stepper.nextStep, platform })
+  const { hostServer, miniAppServer } = await serveApps({ env, host, lifecycle, logger, miniApp, nextStep: stepper.nextStep })
 
   if (lifecycle.isStopping()) {
     return

@@ -107,7 +107,7 @@ mkdirSync('node_modules', { recursive: true })
   write(path.join(miniApp, 'suricato-host.config.mjs'), `export default {
   host: {
     android: { applicationId: 'com.acme.host' },
-    env: ({ miniApp }) => ({ FAKE_LABEL: 'host', LOCAL_REMOTE: miniApp.name }),
+    env: { FAKE_LABEL: 'host', LOCAL_REMOTE: 'cart' },
     install: 'node install.js',
     nativePaths: ['android', 'package.json'],
     port: ${hostPort},
