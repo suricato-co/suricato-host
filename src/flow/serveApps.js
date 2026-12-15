@@ -1,4 +1,5 @@
 import { createCliError, EXIT_CODES } from '../cli/cliError.js'
+import { cleanHostEnv } from '../config/cleanHostEnv.js'
 import { resolveEnv } from '../config/resolveEnv.js'
 import { PREFIX_COLORS } from '../logger/colors.js'
 import { isPortFree } from '../network/isPortFree.js'
@@ -23,7 +24,7 @@ const createEnvContext = ({ host, miniApp, platform }) => ({
 
 const resolveHostEnv = ({ deviceId, env, host, logger, miniApp, platform }) => resolveEnv({
   at: 'host.env',
-  base: env,
+  base: cleanHostEnv(env, { miniAppDirectory: miniApp.directory }),
   context: createEnvContext({ host, miniApp, platform }),
   env: host.env,
   tool: createToolEnv({ deviceId, host, logger, miniApp })

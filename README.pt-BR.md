@@ -155,7 +155,7 @@ O `defineConfig` só devolve o que você passa; ele existe para deixar o arquivo
 import { defineConfig } from '@suricato-co/suricato-host'
 
 const createHostEnv = ({ miniApp }) => ({
-  LOCAL_MINI_APPS: miniApp.name
+  LOCAL_REMOTES: miniApp.name
 })
 
 export default defineConfig({
@@ -219,11 +219,23 @@ export default defineConfig({
 
 ### `env` como função
 
-A maioria dos hosts precisa saber qual mini app buscar no localhost. Passe uma função e monte as variáveis a partir do contexto:
+Num setup com Module Federation, é o **host** que decide de onde vem cada mini app: de uma CDN em produção, da sua máquina enquanto você trabalha num mini app. A maioria dos hosts faz essa troca com uma variável de ambiente lida pela config do bundler, por exemplo no `rspack.config.mjs` do host:
+
+```js
+const localRemotes = (process.env.LOCAL_REMOTES ?? '').split(',')
+
+const getRemoteUrl = ({ name, port }) => (localRemotes.includes(name)
+  ? `http://localhost:${port}/android/mf-manifest.json`
+  : `https://cdn.acme.com/${name}/android/mf-manifest.json`)
+```
+
+`LOCAL_REMOTES` é só um nome de exemplo: use a variável que o seu host lê. Se o seu host ainda não tem uma chave assim, adicione uma vez lá (é uma mudança no host, não algo que o suricato-host faz por você). Se o seu host já busca todos os remotes do localhost em desenvolvimento, você não precisa do `env`.
+
+O `env` é o jeito de o mini app dizer ao suricato-host para subir o host com essa variável. Como função, ele monta as variáveis a partir do contexto já resolvido, e assim a mesma config serve para todos os mini apps:
 
 ```js
 const createHostEnv = ({ host, miniApp, platform }) => ({
-  LOCAL_MINI_APPS: miniApp.name,
+  LOCAL_REMOTES: miniApp.name,
   MINI_APP_URL: `http://localhost:${miniApp.port}`
 })
 ```
@@ -297,7 +309,7 @@ O clone do cache é descartável. Se alguém editar à mão, a ferramenta se rec
 
 ### React Native + Re.Pack (Module Federation)
 
-O host lê uma variável de ambiente para saber quais remotes vêm do localhost. Com Re.Pack, o `rspack.config.mjs` costuma montar a lista de remotes a partir dela:
+O host lê uma variável de ambiente para saber quais remotes vêm do localhost (o lado do host está em [`env` como função](#env-como-função)). Aqui ela se chama `LOCAL_REMOTES`:
 
 ```js
 const createHostEnv = ({ miniApp }) => ({
@@ -419,6 +431,12 @@ Em `~/.suricato-host` (ou em `SURICATO_HOST_HOME`). Cada ref tem o próprio clon
 
 **Ele envia alguma coisa para algum lugar?**
 Não. Ele só roda `git`, o seu gerenciador de pacotes, o `adb` e o `xcrun`. Não tem telemetria.
+
+**O pnpm 11 diz que a versão é nova demais, ou coloca o pacote em `minimumReleaseAgeExclude`?**
+O pnpm 11 espera um dia antes de instalar uma versão recém-publicada (`minimumReleaseAge`). Logo depois de um lançamento, ele recusa a instalação ou, quando você adiciona o pacote na mão, grava uma exceção no `pnpm-workspace.yaml`. Nos dois casos é o pnpm te protegendo, não um problema do pacote: espere um dia, ou mantenha a exceção se o seu time permitir.
+
+**Quais gerenciadores de pacotes são testados?**
+npm, pnpm, Yarn 1 e Yarn 4 (com Plug'n'Play), como mini app e como host, em todas as direções. O host sempre roda com um ambiente limpo: as variáveis que o gerenciador do seu mini app define para os próprios scripts (`npm_*`, o carregador PnP do Yarn no `NODE_OPTIONS`, o seu `node_modules/.bin` no `PATH`) nunca chegam ao host. O Bun deve funcionar do mesmo jeito, mas ainda não foi testado.
 
 **Windows?**
 Deve funcionar, mas por enquanto só macOS e Linux são testados no CI.

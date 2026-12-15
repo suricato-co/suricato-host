@@ -46,8 +46,8 @@ const checkNode = (report) => {
   }
 }
 
-const checkBinary = async ({ args = ['--version'], exec, hint, label, name, report, required = true }) => {
-  const result = await exec(name, args, { timeout: 15000 })
+const checkBinary = async ({ args = ['--version'], cwd, exec, hint, label, name, report, required = true }) => {
+  const result = await exec(name, args, { cwd, timeout: 15000 })
 
   if (result.code === 0) {
     report.add('ok', `${label} ${firstLine(result.stdout || result.stderr)}`)
@@ -104,6 +104,7 @@ const checkCache = async ({ config, env, exec, report }) => {
   const packageManager = await detectPackageManager(directory, config.host.packageManager)
 
   await checkBinary({
+    cwd: directory,
     exec,
     hint: `Install ${packageManager.name} (or run \`corepack enable\`).`,
     label: `Host package manager: ${packageManager.name}`,
@@ -198,6 +199,7 @@ const doctor = async ({ cwd, env, exec, flags, logger, positionals }) => {
     const miniApp = await resolveMiniApp(config.miniApp, cwd)
 
     await checkBinary({
+      cwd,
       exec,
       hint: `Install ${miniApp.packageManager.name} (or run \`corepack enable\`).`,
       label: `Mini app "${miniApp.name}" package manager: ${miniApp.packageManager.name}`,

@@ -153,7 +153,7 @@ The file is looked up in the mini app root, in this order: `suricato-host.config
 import { defineConfig } from '@suricato-co/suricato-host'
 
 const createHostEnv = ({ miniApp }) => ({
-  LOCAL_MINI_APPS: miniApp.name
+  LOCAL_REMOTES: miniApp.name
 })
 
 export default defineConfig({
@@ -217,11 +217,23 @@ export default defineConfig({
 
 ### `env` as a function
 
-Most hosts need to be told which mini app to load from localhost. Pass a function and build the variables from the resolved context:
+In a Module Federation setup the **host** decides where each mini app comes from: a CDN in production, your machine while you work on one mini app. Most hosts make that switch with an env variable that their bundler config reads, for example in the host's `rspack.config.mjs`:
+
+```js
+const localRemotes = (process.env.LOCAL_REMOTES ?? '').split(',')
+
+const getRemoteUrl = ({ name, port }) => (localRemotes.includes(name)
+  ? `http://localhost:${port}/android/mf-manifest.json`
+  : `https://cdn.acme.com/${name}/android/mf-manifest.json`)
+```
+
+`LOCAL_REMOTES` is only an example name: use whatever your host reads. If your host has no switch like this yet, add one there once (it is a host change, not something suricato-host can do for you). If your host already loads every remote from localhost in development, you don't need `env`.
+
+`env` is how the mini app tells suricato-host to start the host with that variable. As a function, it builds the variables from the resolved context, so one config shape works for every mini app:
 
 ```js
 const createHostEnv = ({ host, miniApp, platform }) => ({
-  LOCAL_MINI_APPS: miniApp.name,
+  LOCAL_REMOTES: miniApp.name,
   MINI_APP_URL: `http://localhost:${miniApp.port}`
 })
 ```
@@ -295,7 +307,7 @@ The cached clone is disposable. If someone edits it by hand, the tool refuses to
 
 ### React Native + Re.Pack (Module Federation)
 
-The host reads an env variable to know which remotes come from localhost. With Re.Pack, `rspack.config.mjs` typically builds the remotes list from it:
+The host reads an env variable to know which remotes come from localhost (see [`env` as a function](#env-as-a-function) for the host side). Here it is `LOCAL_REMOTES`:
 
 ```js
 const createHostEnv = ({ miniApp }) => ({
@@ -417,6 +429,12 @@ Yes. It only needs a command that starts a server on a port. Device steps are fo
 
 **Does it send anything anywhere?**
 No. It only runs `git`, your package manager, `adb` and `xcrun`. There is no telemetry.
+
+**pnpm 11 says the version is too new, or adds it to `minimumReleaseAgeExclude`?**
+pnpm 11 waits a day before installing a freshly published version (`minimumReleaseAge`). Right after a release it either refuses the install or, when you add the package by hand, writes an exception to `pnpm-workspace.yaml`. Both are pnpm protecting you, not a problem with the package: wait a day, or keep the exception if your team allows it.
+
+**Which package managers are tested?**
+npm, pnpm, Yarn 1 and Yarn 4 (Plug'n'Play included), as the mini app and as the host, in every direction. The host always runs with a clean environment: the variables your mini app's package manager sets for its own scripts (`npm_*`, the Yarn PnP loader in `NODE_OPTIONS`, your `node_modules/.bin` in `PATH`) never reach the host. Bun should work the same way but is not tested yet.
 
 **Windows?**
 It should work, but only macOS and Linux are tested in CI for now.

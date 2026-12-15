@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import { createCliError, EXIT_CODES } from '../cli/cliError.js'
+import { cleanHostEnv } from '../config/cleanHostEnv.js'
 import { resolveHost } from '../config/resolveDefaults.js'
 import { getCacheDirectory, getCacheRoot } from '../git/getCacheDirectory.js'
 import { readHostCommit, syncHost } from '../git/syncHost.js'
@@ -60,7 +61,7 @@ const getInstallReason = ({ current, directory, packageJson, state }) => {
   return state.lockfileHash !== current.hash ? `${current.file} changed` : null
 }
 
-const installDependencies = async ({ env, flags, host, lifecycle, logger, stateFile }) => {
+const installDependencies = async ({ cwd, env, flags, host, lifecycle, logger, stateFile }) => {
   const current = await hashLockfile(host.directory)
 
   const state = await readState(stateFile)
@@ -77,7 +78,7 @@ const installDependencies = async ({ env, flags, host, lifecycle, logger, stateF
 
   logger.info(logger.colors.dim(`  $ ${host.install}`))
 
-  const result = await runCommand(host.install, { cwd: host.directory, env })
+  const result = await runCommand(host.install, { cwd: host.directory, env: cleanHostEnv(env, { miniAppDirectory: cwd }) })
 
   if (lifecycle.isStopping()) {
     return { installed: false, reason: 'stopped' }
@@ -129,7 +130,7 @@ const prepareHost = async ({ config, cwd, env, exec, flags, lifecycle, logger, n
 
   nextStep('Installing host dependencies')
 
-  const install = await installDependencies({ env, flags, host, lifecycle, logger, stateFile })
+  const install = await installDependencies({ cwd, env, flags, host, lifecycle, logger, stateFile })
 
   if (!install.installed) {
     logger.info(`  ${install.reason}`)
