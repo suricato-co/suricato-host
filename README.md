@@ -501,7 +501,7 @@ pnpm 11 waits a day before installing a freshly published version (`minimumRelea
 npm, pnpm, Yarn 1 and Yarn 4 (Plug'n'Play included), as the mini app and as the host, in every direction. The host always runs with a clean environment: the variables your mini app's package manager sets for its own scripts (`npm_*`, the Yarn PnP loader in `NODE_OPTIONS`, your `node_modules/.bin` in `PATH`) never reach the host. Bun should work the same way but is not tested yet.
 
 **Windows?**
-It should work, but only macOS and Linux are tested in CI for now.
+It should work, but only Linux runs the full test suite in CI for now (macOS is tested locally before each release).
 
 **Several mini apps at once?**
 Not yet. Run the one you are working on; the host loads the others the way it normally does. Extra ports can still be reversed with `android.extraPorts`.
