@@ -111,17 +111,37 @@ import { defineConfig } from '@suricato-co/suricato-host'
 
 export default defineConfig({
   host: {
+    android: {
+      applicationId: 'com.acme.superapp',
+      run: 'npm run android'
+    },
+    env: { LOCAL_REMOTES: 'cart' },
     port: 8081,
     ref: 'main',
-    repository: 'git@github.com:acme/superapp-host.git'
+    repository: 'git@github.com:acme/superapp-host.git',
+    start: 'npm start'
   },
   miniApp: {
-    port: 9001
+    name: 'cart',
+    port: 9001,
+    start: 'npm start'
   }
 })
 ```
 
-Essa é a menor config possível. Todo o resto tem valor padrão (veja [Configuração](#configuração)).
+Leia de cima para baixo: é exatamente o que acontece.
+
+| Linha | Significado |
+|---|---|
+| `host.repository`, `host.ref` | Clona este repositório nesta branch, tag ou commit. |
+| `host.start`, `host.port` | Roda `npm start` na pasta do host e espera a porta 8081. |
+| `host.env` | Sobe o host com `LOCAL_REMOTES=cart`, para ele buscar o mini app cart da sua máquina ([por quê](#dizendo-ao-host-para-carregar-o-seu-mini-app-env)). |
+| `host.android.run` | Compila e instala o app com `npm run android`. |
+| `host.android.applicationId` | O app a abrir, e a conferir se já está instalado. |
+| `miniApp.start`, `miniApp.port` | Roda `npm start` na pasta do seu mini app e espera a porta 9001. |
+| `miniApp.name` | O rótulo dos logs do seu mini app. |
+
+Só `repository`, `ref` e as duas portas são obrigatórios; os outros campos têm padrão ([Configuração](#configuração)). Escrever mesmo assim deixa a config óbvia para a próxima pessoa.
 
 **3. Adicione scripts, para ninguém precisar decorar o comando:**
 
@@ -241,24 +261,6 @@ Só isso: o dev server do host (e o build nativo) sobem com `LOCAL_REMOTES=cart`
 - O `miniApp.env` funciona do mesmo jeito, para o dev server do seu mini app.
 
 As variáveis são mescladas nesta ordem, e a última ganha: o seu shell, depois as variáveis que a ferramenta injeta, depois o `env`.
-
-<details>
-<summary>Avançado: <code>env</code> como função</summary>
-
-Quando vários mini apps compartilham um mesmo arquivo de config (gerado por um script, por exemplo), o `env` pode ser uma função. O suricato-host chama a função com os valores já resolvidos e usa o que ela devolver:
-
-```js
-env: ({ miniApp }) => ({ LOCAL_REMOTES: miniApp.name })
-```
-
-| Ela recebe | Valor |
-|---|---|
-| `host` | `{ directory, port, ref }` |
-| `miniApp` | `{ directory, name, port }` |
-| `platform` | `'android'`, `'ios'` ou `null` no `start` |
-
-Os valores viram texto, e `undefined` remove a variável.
-</details>
 
 A ferramenta injeta estas variáveis nos dois dev servers e no `run` nativo:
 
