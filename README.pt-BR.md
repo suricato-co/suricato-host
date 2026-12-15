@@ -154,10 +154,6 @@ O `defineConfig` só devolve o que você passa; ele existe para deixar o arquivo
 ```js
 import { defineConfig } from '@suricato-co/suricato-host'
 
-const createHostEnv = ({ miniApp }) => ({
-  LOCAL_REMOTES: miniApp.name
-})
-
 export default defineConfig({
   host: {
     android: {
@@ -165,7 +161,7 @@ export default defineConfig({
       extraPorts: [],
       run: 'pnpm android'
     },
-    env: createHostEnv,
+    env: { LOCAL_REMOTES: 'cart' },
     install: 'pnpm install',
     ios: {
       bundleId: 'com.acme.superapp',
@@ -197,7 +193,7 @@ export default defineConfig({
 | `packageManager` | | detectado | `npm`, `pnpm`, `yarn` ou `bun`. Detectado pelo campo `packageManager` do `package.json` do host e, depois, pelo lockfile. |
 | `install` | | depende do gerenciador | `pnpm install --frozen-lockfile`, `npm ci`, `yarn install --immutable` (Berry) ou `--frozen-lockfile` (v1), `bun install --frozen-lockfile`. |
 | `start` | | `<pm> run start` | Sobe o dev server do host. |
-| `env` | | `{}` | Variáveis extras para o `start` e para o `run` nativo. Objeto ou função (veja abaixo). |
+| `env` | | `{}` | Variáveis com que o host sobe, por exemplo `{ LOCAL_REMOTES: 'cart' }` (veja [abaixo](#dizendo-ao-host-para-carregar-o-seu-mini-app-env)). Também usadas no `run` nativo. |
 | `nativePaths` | | `android`, `ios`, `package.json` (os que existirem) | Caminhos, relativos à raiz do host, cujo conteúdo decide quando é preciso recompilar o app nativo. |
 | `startTimeout` | | `120000` | Milissegundos para a `port` aceitar conexão (também é o limite do warm-up). |
 | `warmup` | | `/index.bundle?platform={platform}&dev=true` | Caminho pedido ao dev server do host antes de abrir o app, para o primeiro bundle já estar compilado. `{platform}` vira `android` ou `ios`. Use `false` para pular. Se o warm-up falhar, só aparece um aviso. |
@@ -212,12 +208,12 @@ export default defineConfig({
 | Campo | Obrigatório | Padrão | O que faz |
 |---|:---:|---|---|
 | `port` | ✅ | | Porta do dev server do seu mini app. |
-| `name` | | `name` do `package.json` sem escopo | Usado no prefixo dos logs e passado às funções de `env`. |
+| `name` | | `name` do `package.json` sem escopo | Usado no prefixo dos logs. |
 | `start` | | `<pm> run start` | Sobe o dev server do seu mini app (roda no diretório atual). |
-| `env` | | `{}` | Variáveis extras para o `start` do mini app. Objeto ou função. |
+| `env` | | `{}` | Variáveis com que o dev server do seu mini app sobe. |
 | `startTimeout` | | `120000` | Milissegundos para a `port` responder. |
 
-### `env` como função
+### Dizendo ao host para carregar o seu mini app (`env`)
 
 Num setup com Module Federation, é o **host** que decide de onde vem cada mini app: de uma CDN em produção, da sua máquina enquanto você trabalha num mini app. A maioria dos hosts faz essa troca com uma variável de ambiente lida pela config do bundler, por exemplo no `rspack.config.mjs` do host:
 
@@ -229,24 +225,40 @@ const getRemoteUrl = ({ name, port }) => (localRemotes.includes(name)
   : `https://cdn.acme.com/${name}/android/mf-manifest.json`)
 ```
 
-`LOCAL_REMOTES` é só um nome de exemplo: use a variável que o seu host lê. Se o seu host ainda não tem uma chave assim, adicione uma vez lá (é uma mudança no host, não algo que o suricato-host faz por você). Se o seu host já busca todos os remotes do localhost em desenvolvimento, você não precisa do `env`.
-
-O `env` é o jeito de o mini app dizer ao suricato-host para subir o host com essa variável. Como função, ele monta as variáveis a partir do contexto já resolvido, e assim a mesma config serve para todos os mini apps:
+Então você diz ao suricato-host para subir o host com essa variável:
 
 ```js
-const createHostEnv = ({ host, miniApp, platform }) => ({
-  LOCAL_REMOTES: miniApp.name,
-  MINI_APP_URL: `http://localhost:${miniApp.port}`
-})
+host: {
+  env: { LOCAL_REMOTES: 'cart' }
+}
 ```
 
-| Contexto | Valor |
+Só isso: o dev server do host (e o build nativo) sobem com `LOCAL_REMOTES=cart`.
+
+- `LOCAL_REMOTES` é só um nome de exemplo: use a variável que o seu host lê.
+- Se o seu host ainda não tem uma chave assim, adicione uma vez lá. É uma mudança no host, não algo que o suricato-host faz por você.
+- Se o seu host já busca todos os remotes do localhost em desenvolvimento, você não precisa do `env`.
+- O `miniApp.env` funciona do mesmo jeito, para o dev server do seu mini app.
+
+As variáveis são mescladas nesta ordem, e a última ganha: o seu shell, depois as variáveis que a ferramenta injeta, depois o `env`.
+
+<details>
+<summary>Avançado: <code>env</code> como função</summary>
+
+Quando vários mini apps compartilham um mesmo arquivo de config (gerado por um script, por exemplo), o `env` pode ser uma função. O suricato-host chama a função com os valores já resolvidos e usa o que ela devolver:
+
+```js
+env: ({ miniApp }) => ({ LOCAL_REMOTES: miniApp.name })
+```
+
+| Ela recebe | Valor |
 |---|---|
 | `host` | `{ directory, port, ref }` |
 | `miniApp` | `{ directory, name, port }` |
 | `platform` | `'android'`, `'ios'` ou `null` no `start` |
 
-As variáveis são mescladas nesta ordem, e a última ganha: o seu shell, depois as variáveis que a ferramenta injeta, depois o `env`. Os valores viram texto, e `undefined` remove a variável.
+Os valores viram texto, e `undefined` remove a variável.
+</details>
 
 A ferramenta injeta estas variáveis nos dois dev servers e no `run` nativo:
 
@@ -309,17 +321,13 @@ O clone do cache é descartável. Se alguém editar à mão, a ferramenta se rec
 
 ### React Native + Re.Pack (Module Federation)
 
-O host lê uma variável de ambiente para saber quais remotes vêm do localhost (o lado do host está em [`env` como função](#env-como-função)). Aqui ela se chama `LOCAL_REMOTES`:
+O host lê o `LOCAL_REMOTES` para saber quais remotes vêm do localhost (o lado do host está em [Dizendo ao host para carregar o seu mini app](#dizendo-ao-host-para-carregar-o-seu-mini-app-env)):
 
 ```js
-const createHostEnv = ({ miniApp }) => ({
-  LOCAL_REMOTES: miniApp.name
-})
-
 export default defineConfig({
   host: {
     android: { applicationId: 'com.acme.superapp', run: 'npx react-native run-android --no-packager' },
-    env: createHostEnv,
+    env: { LOCAL_REMOTES: 'cart' },
     port: 8081,
     ref: 'main',
     repository: 'git@github.com:acme/superapp-host.git',
