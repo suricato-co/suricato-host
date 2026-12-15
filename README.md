@@ -2,6 +2,8 @@
 
 # suricato-host
 
+**English** · [Português (Brasil)](README.pt-BR.md)
+
 **Run your mini app against the real host app, from the mini app repository alone.**
 
 One command clones the host, installs it, starts both dev servers, wires the ports to your device and launches the app.<br>
