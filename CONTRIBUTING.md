@@ -1,0 +1,47 @@
+# Contributing
+
+Thanks for helping. This is a small tool with a strict, simple style. Following it keeps reviews short.
+
+## Setup
+
+```bash
+pnpm install
+pnpm lint
+pnpm test
+```
+
+Node 22 or newer, pnpm 11. The tests create temporary git repositories and start real local servers, so they need `git` in your PATH. The device steps are tested with a fake `adb`; you do not need an emulator to run the suite.
+
+## Rules
+
+- **JavaScript only.** ESM, `.js` files. No TypeScript, no `.d.ts`, no JSDoc.
+- **No runtime dependencies.** Use Node built-ins (`node:child_process`, `node:fs`, `node:net`, `node:crypto`, `node:util`). Dev dependencies are pinned to exact versions.
+- **No comments** in code, configs or workflows. If something needs explaining, it goes into a `.md` file, or into a better name.
+- **Functions are `const` arrow functions**, never `function` declarations. Named exports at the end of the file: `export { syncHost }`.
+- **Sorted keys** in objects and in destructuring, alphabetically.
+- **One blank line between statements**, none right after an opening brace.
+- **No semicolons, single quotes, no trailing commas, 2 spaces.**
+- **Imports:** Node modules and packages first, then relative files, with a blank line between the groups.
+- **English names** for everything: identifiers, files, values and messages.
+- **No `console`.** Output goes through the `logger` (it writes to the streams it receives), which keeps the code testable.
+- **Side effects at the edges.** Anything that runs `git`, `adb`, `xcrun` or a package manager receives an `exec` function, so the decision logic can be tested with a fake one.
+
+`pnpm lint` enforces most of this. Run `pnpm lint:fix` before pushing.
+
+## Tests
+
+- Unit tests live next to the code, in `__tests__/` folders (`src/config/__tests__/validateConfig.test.js`).
+- Integration tests live in the root `__tests__/` folder. They build a fake host as a bare git repository and a fake mini app, then run the real CLI as a child process.
+- Every bug fix comes with a test that fails without it.
+
+## Commits and branches
+
+- Commit messages: `type: description in english`, lowercase, imperative, no scope. For example `fix: free the ports when the host server crashes`.
+- Branches: `type/short-description-in-english`, for example `feat/ios-device-flag`.
+- Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+
+## Releasing (maintainers)
+
+1. Bump `version` in `package.json` and commit.
+2. Tag it: `git tag v<version>` and push the tag.
+3. The `publish.yml` workflow lints, tests and publishes to npmjs (with provenance) and to GitHub Packages, then creates the GitHub release.

@@ -1,0 +1,437 @@
+<div align="center">
+
+# suricato-host
+
+**Run your mini app against the real host app, from the mini app repository alone.**
+
+One command clones the host, installs it, starts both dev servers, wires the ports to your device and launches the app.<br>
+Built for super apps and micro frontends in separate repositories (React Native + Re.Pack, Module Federation, or anything that starts with a command and listens on a port).
+
+[![npm](https://img.shields.io/npm/v/@suricato-co/suricato-host?color=cb3837&logo=npm)](https://www.npmjs.com/package/@suricato-co/suricato-host)
+![node](https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white)
+![dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)
+![license](https://img.shields.io/badge/license-MIT-blue)
+
+</div>
+
+```bash
+npm install --save-dev @suricato-co/suricato-host
+npx suricato-host android
+```
+
+```
+suricato-host 0.1.0
+[1/7] Syncing host suri-kids@main
+  already at 7f3b4e6
+[2/7] Installing host dependencies
+  up to date
+[3/7] Starting dev servers
+[home] ℹ Server listening at http://127.0.0.1:9001
+[host] ℹ Server listening at http://127.0.0.1:8081
+[4/7] Waiting for ports 9001 and 8081
+[5/7] Reversing ports on emulator-5554: 8081, 9001
+[6/7] Warming up the host bundle (http://localhost:8081/index.bundle?platform=android&dev=true)
+  ready in 2.5s (7.6 MB)
+[7/7] Native code unchanged, opening com.suricato.surikids
+
+✔ Ready. Press Ctrl+C to stop.
+```
+
+---
+
+## Table of contents
+
+- [Why](#why)
+- [How it works](#how-it-works)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Commands](#commands)
+- [Flags and environment variables](#flags-and-environment-variables)
+- [What happens on each run](#what-happens-on-each-run)
+- [Recipes](#recipes)
+- [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
+- [Contributing](#contributing)
+
+## Why
+
+Splitting a super app into mini apps, one repository each, gives every team its own code, CI and deploys. But to *run* a mini app, the team still needs the host, and that usually means a wiki page like this:
+
+1. Clone the host repository (and keep it up to date).
+2. Install its dependencies with the right package manager.
+3. Start the host dev server on port 8081 with `SOME_FLAG=my-mini-app`.
+4. Start your mini app dev server on port 9001.
+5. `adb reverse` both ports.
+6. Build and install the host on the emulator (only when its native code changed... or was it always?).
+
+`suricato-host` turns that page into a config file and one command. The host team keeps owning the host; the mini app team never has to learn how it boots.
+
+## How it works
+
+```
+ your mini app repo                       ~/.suricato-host (cache)
+┌─────────────────────────┐   git clone   ┌──────────────────────────────┐
+│ suricato-host.config.mjs│──────────────▶│ github.com/acme/host/main    │
+│ npm start  → :9001      │   (at a ref)  │ install → start → :8081      │
+└───────────┬─────────────┘               └──────────────┬───────────────┘
+            │                                            │
+            └───────────────┬────────────────────────────┘
+                            ▼
+                 adb reverse 8081, 9001
+                            ▼
+              📱 host app on the emulator
+         (loads your mini app from localhost:9001)
+```
+
+- The host is cloned **once per ref** into a cache outside your project, as a partial clone (fast, and it works with any branch, tag or commit).
+- Dependencies are installed **only when the host lockfile changes**.
+- The host bundle is **warmed up before the app opens**, so the app never asks for a bundle that is still compiling (that is what usually ends in a blank screen or "Unable to load script").
+- The native app is built **only when the host's native code changes** (or the app is not on the device). Otherwise the tool just opens it.
+- Both dev servers run side by side with prefixed logs, and **Ctrl+C stops everything**, including grandchild processes, so no port is left busy.
+- Zero runtime dependencies. Only Node built-ins.
+
+## Quick start
+
+**1. Install it in your mini app:**
+
+```bash
+npm install --save-dev @suricato-co/suricato-host
+# or: pnpm add -D @suricato-co/suricato-host
+# or: yarn add -D @suricato-co/suricato-host
+```
+
+**2. Create `suricato-host.config.mjs` in the mini app root:**
+
+```js
+import { defineConfig } from '@suricato-co/suricato-host'
+
+export default defineConfig({
+  host: {
+    port: 8081,
+    ref: 'main',
+    repository: 'git@github.com:acme/superapp-host.git'
+  },
+  miniApp: {
+    port: 9001
+  }
+})
+```
+
+That is the smallest config. Everything else has a default (see [Configuration](#configuration)).
+
+**3. Add scripts, so nobody has to remember the command:**
+
+```json
+{
+  "scripts": {
+    "host:android": "suricato-host android",
+    "host:ios": "suricato-host ios"
+  }
+}
+```
+
+**4. Check your machine, then run:**
+
+```bash
+npx suricato-host doctor android
+npm run host:android
+```
+
+The first run clones, installs and builds the native app, so it takes a while. Every run after that starts in seconds.
+
+## Configuration
+
+The file is looked up in the mini app root, in this order: `suricato-host.config.mjs`, `suricato-host.config.js`, `suricato-host.config.cjs`. Prefer `.mjs`: it works in any project, with or without `"type": "module"`. Use `--config <path>` to point somewhere else.
+
+`defineConfig` only returns what you give it. It is there for readability. The CLI validates the config when it loads it and tells you exactly which field is wrong (and suggests the right name when you make a typo).
+
+### A complete example
+
+```js
+import { defineConfig } from '@suricato-co/suricato-host'
+
+const createHostEnv = ({ miniApp }) => ({
+  LOCAL_MINI_APPS: miniApp.name
+})
+
+export default defineConfig({
+  host: {
+    android: {
+      applicationId: 'com.acme.superapp',
+      extraPorts: [],
+      run: 'pnpm android'
+    },
+    env: createHostEnv,
+    install: 'pnpm install',
+    ios: {
+      bundleId: 'com.acme.superapp',
+      run: 'pnpm ios'
+    },
+    nativePaths: ['packages/host/android', 'packages/host/ios', 'pnpm-lock.yaml'],
+    packageManager: 'pnpm',
+    port: 8081,
+    ref: 'v3.2.0',
+    repository: 'git@github.com:acme/superapp.git',
+    start: 'pnpm dev'
+  },
+  miniApp: {
+    env: {},
+    name: 'cart',
+    port: 9001,
+    start: 'pnpm start'
+  }
+})
+```
+
+### `host`
+
+| Field | Required | Default | What it does |
+|---|:---:|---|---|
+| `repository` | ✅ | | Git URL of the host (`git@…`, `https://…`, `ssh://…` or a local path). Your own git credentials are used. |
+| `ref` | ✅ | | Branch, tag or commit SHA. A **tag** is the safest choice for big teams: the host only changes when you bump it. |
+| `port` | ✅ | | Port of the host dev server. |
+| `packageManager` | | detected | `npm`, `pnpm`, `yarn` or `bun`. Detected from the host `package.json` `packageManager` field, then from its lockfile. |
+| `install` | | per package manager | `pnpm install --frozen-lockfile`, `npm ci`, `yarn install --immutable` (Berry) or `--frozen-lockfile` (v1), `bun install --frozen-lockfile`. |
+| `start` | | `<pm> run start` | Starts the host dev server. |
+| `env` | | `{}` | Extra variables for `start` and the native `run`. An object or a function (see below). |
+| `nativePaths` | | `android`, `ios`, `package.json` (the ones that exist) | Paths, relative to the host root, whose content decides when a native rebuild is needed. |
+| `startTimeout` | | `120000` | Milliseconds to wait for `port` to accept connections (also the limit for the warm-up). |
+| `warmup` | | `/index.bundle?platform={platform}&dev=true` | Path requested on the host dev server before the app opens, so the first bundle is already compiled. `{platform}` becomes `android` or `ios`. Set `false` to skip it. A failed warm-up only prints a warning. |
+| `android.applicationId` | | | Android package name. **Set it**: without it the tool cannot tell whether the app is installed, so it runs the build every time. |
+| `android.run` | | `<pm> run android` | Builds and installs the host. It must not start a second bundler: with React Native use `react-native run-android --no-packager`. |
+| `android.extraPorts` | | `[]` | More ports to `adb reverse` (for example, another local mini app). |
+| `ios.bundleId` | | | iOS bundle id. Same role as `applicationId`. |
+| `ios.run` | | `<pm> run ios` | Builds and installs on the simulator. With React Native: `react-native run-ios --no-packager`. |
+
+### `miniApp`
+
+| Field | Required | Default | What it does |
+|---|:---:|---|---|
+| `port` | ✅ | | Port of your mini app dev server. |
+| `name` | | `package.json` name without scope | Used in the log prefix and passed to the `env` functions. |
+| `start` | | `<pm> run start` | Starts your mini app dev server (run in the current directory). |
+| `env` | | `{}` | Extra variables for your mini app `start`. An object or a function. |
+| `startTimeout` | | `120000` | Milliseconds to wait for `port`. |
+
+### `env` as a function
+
+Most hosts need to be told which mini app to load from localhost. Pass a function and build the variables from the resolved context:
+
+```js
+const createHostEnv = ({ host, miniApp, platform }) => ({
+  LOCAL_MINI_APPS: miniApp.name,
+  MINI_APP_URL: `http://localhost:${miniApp.port}`
+})
+```
+
+| Context | Value |
+|---|---|
+| `host` | `{ directory, port, ref }` |
+| `miniApp` | `{ directory, name, port }` |
+| `platform` | `'android'`, `'ios'`, or `null` for `start` |
+
+Variables are merged in this order, the last one wins: your shell, then the variables the tool injects, then `env`. Values are turned into strings, and `undefined` removes a variable.
+
+The tool injects these into both dev servers and the native `run`:
+
+| Variable | Value |
+|---|---|
+| `SURICATO_HOST` | `1` |
+| `SURICATO_HOST_DIR` | The host directory (cache clone or `--host-path`) |
+| `SURICATO_HOST_DEVICE` | The device serial or simulator UDID (native `run` only) |
+| `SURICATO_MINI_APP_DIR` | Your mini app directory |
+| `SURICATO_MINI_APP_NAME` | `miniApp.name` |
+| `SURICATO_MINI_APP_PORT` | `miniApp.port` |
+| `FORCE_COLOR` | `1`, so the servers keep their colors (unless `NO_COLOR` is set) |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `suricato-host android` | Sync the host, start both servers, reverse the ports and build or open the app on Android. |
+| `suricato-host ios` | The same on the iOS simulator (macOS with Xcode). |
+| `suricato-host start` | Sync the host and start both servers, without touching a device. Handy when the app is already open. |
+| `suricato-host sync` | Only clone or update the host and install its dependencies. Good for preparing a machine ahead of time. |
+| `suricato-host doctor [android\|ios]` | Check Node, git, package managers, access to the host repository, ports and devices, with a fix for every problem. |
+| `suricato-host clean` | Remove the cached clone of the current ref. `--all` removes the whole cache. |
+
+## Flags and environment variables
+
+| Flag | Commands | Effect |
+|---|---|---|
+| `--config <path>` | all | Use another config file. |
+| `--ref <ref>` | android, ios, start, sync, clean | Use another branch, tag or commit for this run only. |
+| `--host-path <dir>` | android, ios, start, sync | Use your own copy of the host instead of the cache. No fetch, no checkout: your files are left alone. |
+| `--offline` | android, ios, start, sync | Do not fetch. Uses the cached clone as it is. |
+| `--no-install` | android, ios, start, sync | Skip installing host dependencies. |
+| `--rebuild` | android, ios | Build the native app even if nothing changed. |
+| `--device <id>` | android, ios | adb serial or simulator UDID. Required when more than one is connected. |
+| `--all` | clean | Remove the whole cache. |
+| `--verbose` | all | Print every command and how long each step took. |
+
+| Variable | Effect |
+|---|---|
+| `SURICATO_HOST_HOME` | Where the cache lives. Default: `~/.suricato-host`. |
+| `NO_COLOR` | Turn colors off. |
+
+Exit codes: `0` ok (Ctrl+C included), `1` config or arguments, `2` environment (missing tool, no device, port in use), `3` git, `4` a command failed or a dev server died, `5` timeout waiting for a port.
+
+## What happens on each run
+
+| Step | First run | Next runs |
+|---|---|---|
+| Sync | Partial clone into `~/.suricato-host/<host>/<owner>/<repo>/<ref>` | Branch: fetch and move to the latest commit. Tag or SHA: stays put. |
+| Install | Runs `install` | Only if the lockfile changed or `node_modules` is gone |
+| Dev servers | Starts both, waits for both ports | Same |
+| Device | `adb reverse` (Android) | Same |
+| Warm-up | Requests the host bundle and waits until it is compiled | Same (seconds, the dev server caches it) |
+| Native app | Builds and installs | Only if a file under `nativePaths` changed, or the app is missing. Otherwise it just opens it. The build state is kept per device: emulators by AVD name (their serial changes on every boot), real devices by serial, simulators by UDID. |
+
+The cached clone is disposable. If someone edits it by hand, the tool refuses to touch it and asks you to run `suricato-host clean`. To work on the host and the mini app at the same time, use `--host-path ../my-host`.
+
+## Recipes
+
+### React Native + Re.Pack (Module Federation)
+
+The host reads an env variable to know which remotes come from localhost. With Re.Pack, `rspack.config.mjs` typically builds the remotes list from it:
+
+```js
+const createHostEnv = ({ miniApp }) => ({
+  LOCAL_REMOTES: miniApp.name
+})
+
+export default defineConfig({
+  host: {
+    android: { applicationId: 'com.acme.superapp', run: 'npx react-native run-android --no-packager' },
+    env: createHostEnv,
+    port: 8081,
+    ref: 'main',
+    repository: 'git@github.com:acme/superapp-host.git',
+    start: 'npx react-native start --port 8081'
+  },
+  miniApp: {
+    port: 9001,
+    start: 'npx react-native start --port 9001'
+  }
+})
+```
+
+### Host in a monorepo
+
+Point the commands and `nativePaths` at the package that holds the native app:
+
+```js
+host: {
+  android: { applicationId: 'com.acme.superapp', run: 'pnpm --filter @acme/host android' },
+  nativePaths: ['packages/host/android', 'packages/host/package.json', 'pnpm-lock.yaml'],
+  start: 'pnpm --filter @acme/host start'
+}
+```
+
+### Pin the host to a release
+
+```js
+host: { ref: 'v3.2.0' }
+```
+
+Bump the tag when you want the new host. To try something else for one run: `npx suricato-host android --ref main`.
+
+### A web host (Vite, Rspack, Webpack Module Federation)
+
+There is no device step for the web, so use `start`:
+
+```bash
+npx suricato-host start
+```
+
+Both dev servers come up with prefixed logs, and Ctrl+C stops both.
+
+### More than one device connected
+
+`--device` picks where the tool reverses ports and opens the app, and Gradle respects it too (the tool sets `ANDROID_SERIAL`). The React Native CLI, however, launches the app on **every** connected device unless you tell it which one. Pass the device the tool picked:
+
+```js
+android: { applicationId: 'com.acme.superapp', run: 'npx react-native run-android --no-packager --deviceId "$SURICATO_HOST_DEVICE"' },
+ios: { bundleId: 'com.acme.superapp', run: 'npx react-native run-ios --no-packager --udid "$SURICATO_HOST_DEVICE"' }
+```
+
+## Troubleshooting
+
+<details>
+<summary><b>Port 8081 is already in use</b></summary>
+
+Another bundler is still running (maybe from a terminal you forgot). `lsof -i :8081` shows it. Stop it and run again. `suricato-host` itself always frees its ports on Ctrl+C.
+</details>
+
+<details>
+<summary><b>The app opens to a blank screen, "Bundling… 9%" forever, or "Unable to load script"</b></summary>
+
+The app asked for the bundle while the dev server was still compiling it for the first time. The warm-up step prevents this. Check that `host.warmup` points to your entry bundle (the default is the React Native one: `/index.bundle?platform={platform}&dev=true`). If the warm-up prints a warning, fix the path. Reload with `R` `R` to recover a session that is already stuck.
+</details>
+
+<details>
+<summary><b>The cached host clone has local changes</b></summary>
+
+Someone edited files inside `~/.suricato-host`. The clone is disposable: run `npx suricato-host clean`. If you want to change the host, clone it yourself and use `--host-path`.
+</details>
+
+<details>
+<summary><b>It rebuilds the native app every time</b></summary>
+
+Set `host.android.applicationId` (or `host.ios.bundleId`). Without it the tool cannot check whether the app is installed, so it always runs the build.
+</details>
+
+<details>
+<summary><b>It did not rebuild after a native change</b></summary>
+
+The changed file is outside `host.nativePaths`. Add its folder, or run once with `--rebuild`.
+</details>
+
+<details>
+<summary><b>INSTALL_FAILED_UPDATE_INCOMPATIBLE on Android</b></summary>
+
+The device has a build of the app signed with another key (for example, the store version). Uninstall it (`adb uninstall <applicationId>`) or use another emulator.
+</details>
+
+<details>
+<summary><b>Permission denied (publickey) when cloning</b></summary>
+
+The host repository is private and your git cannot read it. Check with `git ls-remote <repository>`. Ask for read access, or set up SSH keys or `gh auth setup-git`.
+</details>
+
+<details>
+<summary><b>The dev server keyboard shortcuts do not work</b></summary>
+
+The servers run in the background with their output piped, so their keyboard shortcuts are off. Reload from the device instead (the dev menu, or `R` `R` on Android).
+</details>
+
+## FAQ
+
+**Does it work without React Native?**
+Yes. It only needs a command that starts a server on a port. Device steps are for Android and iOS; `start` works for anything.
+
+**Where is the cache, and how big does it get?**
+`~/.suricato-host` (or `SURICATO_HOST_HOME`). Each ref has its own clone and `node_modules`. `suricato-host doctor` shows the size and `suricato-host clean --all` removes everything.
+
+**Does it send anything anywhere?**
+No. It only runs `git`, your package manager, `adb` and `xcrun`. There is no telemetry.
+
+**Windows?**
+It should work, but only macOS and Linux are tested in CI for now.
+
+**Several mini apps at once?**
+Not yet. Run the one you are working on; the host loads the others the way it normally does. Extra ports can still be reversed with `android.extraPorts`.
+
+## Contributing
+
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: the code style is strict and short.
+
+```bash
+pnpm install
+pnpm lint
+pnpm test
+```
+
+## License
+
+[MIT](LICENSE) © Suricato
