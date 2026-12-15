@@ -53,6 +53,7 @@ suricato-host 0.1.0
 - [Flags e variáveis de ambiente](#flags-e-variáveis-de-ambiente)
 - [O que acontece em cada execução](#o-que-acontece-em-cada-execução)
 - [Receitas](#receitas)
+- [Por dentro](#por-dentro)
 - [Problemas comuns](#problemas-comuns)
 - [Perguntas frequentes](#perguntas-frequentes)
 - [Como contribuir](#como-contribuir)
@@ -210,26 +211,26 @@ export default defineConfig({
 | `repository` | ✅ | | URL do git do host (`git@…`, `https://…`, `ssh://…` ou um caminho local). Usa as credenciais do git da sua máquina. |
 | `ref` | ✅ | | Branch, tag ou SHA de commit. **Tag** é a escolha mais segura para times grandes: o host só muda quando você sobe a tag. |
 | `port` | ✅ | | Porta do dev server do host. |
-| `packageManager` | | detectado | `npm`, `pnpm`, `yarn` ou `bun`. Detectado pelo campo `packageManager` do `package.json` do host e, depois, pelo lockfile. |
-| `install` | | depende do gerenciador | `pnpm install --frozen-lockfile`, `npm ci`, `yarn install --immutable` (Berry) ou `--frozen-lockfile` (v1), `bun install --frozen-lockfile`. |
-| `start` | | `<pm> run start` | Sobe o dev server do host. |
+| `packageManager` | | detectado ([como](#padrões-o-que-o-suricato-host-preenche)) | `npm`, `pnpm`, `yarn` ou `bun`. |
+| `install` | | depende do gerenciador ([lista](#padrões-o-que-o-suricato-host-preenche)) | Instala as dependências do host. |
+| `start` | | `npm run start`, com o gerenciador do host ([como](#padrões-o-que-o-suricato-host-preenche)) | Sobe o dev server do host. |
 | `env` | | `{}` | Variáveis com que o host sobe, por exemplo `{ LOCAL_REMOTES: 'cart' }` (veja [abaixo](#dizendo-ao-host-para-carregar-o-seu-mini-app-env)). Também usadas no `run` nativo. |
-| `nativePaths` | | `android`, `ios`, `package.json` (os que existirem) | Caminhos, relativos à raiz do host, cujo conteúdo decide quando é preciso recompilar o app nativo. |
+| `nativePaths` | | `android`, `ios` e `package.json`, se existirem ([como](#padrões-o-que-o-suricato-host-preenche)) | Caminhos, relativos à raiz do host, cujo conteúdo decide quando é preciso recompilar o app nativo. |
 | `startTimeout` | | `120000` | Milissegundos para a `port` aceitar conexão (também é o limite do warm-up). |
-| `warmup` | | `/index.bundle?platform={platform}&dev=true` | Caminho pedido ao dev server do host antes de abrir o app, para o primeiro bundle já estar compilado. `{platform}` vira `android` ou `ios`. Use `false` para pular. Se o warm-up falhar, só aparece um aviso. |
+| `warmup` | | o bundle do React Native ([detalhes](#o-warm-up)) | Caminho pedido ao dev server do host antes de abrir o app, para o primeiro bundle já estar compilado. `false` desliga. |
 | `android.applicationId` | | | Nome do pacote Android. **Preencha**: sem ele a ferramenta não sabe se o app está instalado, então compila toda vez. |
-| `android.run` | | `<pm> run android` | Compila e instala o host. Não pode subir um segundo bundler: no React Native use `react-native run-android --no-packager`. |
+| `android.run` | | `npm run android`, com o gerenciador do host ([como](#padrões-o-que-o-suricato-host-preenche)) | Compila e instala o host. Não pode subir um segundo bundler: no React Native use `react-native run-android --no-packager`. |
 | `android.extraPorts` | | `[]` | Mais portas para o `adb reverse` (por exemplo, outro mini app local). |
 | `ios.bundleId` | | | Bundle id do iOS. Mesmo papel do `applicationId`. |
-| `ios.run` | | `<pm> run ios` | Compila e instala no simulador. No React Native: `react-native run-ios --no-packager`. |
+| `ios.run` | | `npm run ios`, com o gerenciador do host ([como](#padrões-o-que-o-suricato-host-preenche)) | Compila e instala no simulador. No React Native: `react-native run-ios --no-packager`. |
 
 ### `miniApp`
 
 | Campo | Obrigatório | Padrão | O que faz |
 |---|:---:|---|---|
 | `port` | ✅ | | Porta do dev server do seu mini app. |
-| `name` | | `name` do `package.json` sem escopo | Usado no prefixo dos logs. |
-| `start` | | `<pm> run start` | Sobe o dev server do seu mini app (roda no diretório atual). |
+| `name` | | tirado do seu `package.json` ([como](#padrões-o-que-o-suricato-host-preenche)) | Usado no prefixo dos logs. |
+| `start` | | `npm run start`, com o seu gerenciador ([como](#padrões-o-que-o-suricato-host-preenche)) | Sobe o dev server do seu mini app (roda no diretório atual). |
 | `env` | | `{}` | Variáveis com que o dev server do seu mini app sobe. |
 | `startTimeout` | | `120000` | Milissegundos para a `port` responder. |
 
@@ -260,19 +261,7 @@ Só isso: o dev server do host (e o build nativo) sobem com `LOCAL_REMOTES=cart`
 - Se o seu host já busca todos os remotes do localhost em desenvolvimento, você não precisa do `env`.
 - O `miniApp.env` funciona do mesmo jeito, para o dev server do seu mini app.
 
-As variáveis são mescladas nesta ordem, e a última ganha: o seu shell, depois as variáveis que a ferramenta injeta, depois o `env`.
-
-A ferramenta injeta estas variáveis nos dois dev servers e no `run` nativo:
-
-| Variável | Valor |
-|---|---|
-| `SURICATO_HOST` | `1` |
-| `SURICATO_HOST_DIR` | A pasta do host (clone do cache ou `--host-path`) |
-| `SURICATO_HOST_DEVICE` | O serial do aparelho ou o UDID do simulador (só no `run` nativo) |
-| `SURICATO_MINI_APP_DIR` | A pasta do seu mini app |
-| `SURICATO_MINI_APP_NAME` | `miniApp.name` |
-| `SURICATO_MINI_APP_PORT` | `miniApp.port` |
-| `FORCE_COLOR` | `1`, para os servidores manterem as cores (a não ser com `NO_COLOR`) |
+Quer reaproveitar valores que o suricato-host já conhece, como o nome do mini app ou o aparelho escolhido? Veja [Por dentro](#por-dentro).
 
 ## Comandos
 
@@ -374,12 +363,112 @@ Os dois dev servers sobem com logs prefixados, e o Ctrl+C derruba os dois.
 
 ### Mais de um aparelho conectado
 
-O `--device` escolhe onde a ferramenta faz o reverse das portas e abre o app, e o Gradle também respeita (a ferramenta define o `ANDROID_SERIAL`). Já a CLI do React Native abre o app em **todos** os aparelhos conectados, a não ser que você diga qual. Passe o aparelho que a ferramenta escolheu:
+Diga ao suricato-host qual aparelho usar:
+
+```bash
+npx suricato-host android --device emulator-5554
+```
+
+Já a CLI do React Native abre o app em **todos** os aparelhos conectados, a não ser que você diga qual. Escreva o mesmo aparelho no seu comando de build:
 
 ```js
-android: { applicationId: 'com.acme.superapp', run: 'npx react-native run-android --no-packager --deviceId "$SURICATO_HOST_DEVICE"' },
-ios: { bundleId: 'com.acme.superapp', run: 'npx react-native run-ios --no-packager --udid "$SURICATO_HOST_DEVICE"' }
+android: { applicationId: 'com.acme.superapp', run: 'npx react-native run-android --no-packager --deviceId emulator-5554' }
 ```
+
+Para não escrever o aparelho duas vezes, veja [Variáveis que o suricato-host passa aos seus comandos](#variáveis-que-o-suricato-host-passa-aos-seus-comandos).
+
+## Por dentro
+
+Os exemplos acima só usam valores que você mesmo escreve. Esta seção explica o que o suricato-host descobre ou devolve para você sozinho. Você não precisa de nada disso para começar, mas é bom saber que existe.
+
+### Padrões: o que o suricato-host preenche
+
+Quando você deixa um campo de fora, o suricato-host preenche. Escreva o campo para ver e controlar o valor exato. O `--verbose` mostra cada comando que ele roda.
+
+| Campo que você não escreveu | O que ele usa | De onde vem |
+|---|---|---|
+| `host.packageManager` | `npm`, `pnpm`, `yarn` ou `bun` | 1. O campo `packageManager` do `package.json` do host (`"pnpm@11.22.0"` quer dizer pnpm). 2. O lockfile do host: `pnpm-lock.yaml`, `yarn.lock`, `bun.lock` ou `package-lock.json`. 3. `npm`. O gerenciador do seu mini app é descoberto do mesmo jeito, na sua pasta. |
+| `host.install` | `npm ci`, `pnpm install --frozen-lockfile`, `yarn install --frozen-lockfile` (Yarn 1), `yarn install --immutable` (Yarn 2+), `bun install --frozen-lockfile` | O gerenciador do host. As versões congeladas nunca reescrevem o lockfile do host. |
+| `host.start`, `miniApp.start` | `<gerenciador> run start`, por exemplo `pnpm run start` | O gerenciador de cada lado. |
+| `host.android.run`, `host.ios.run` | `<gerenciador> run android` / `run ios` | O gerenciador do host. |
+| `miniApp.name` | o `name` do seu `package.json` sem o escopo | `"@acme/cart"` vira `cart`. Sem `name`, o nome da pasta. |
+| `host.nativePaths` | `android`, `ios` e `package.json` | Só os que existem na raiz do host. |
+| `host.startTimeout`, `miniApp.startTimeout` | `120000` | Dois minutos. |
+| `host.warmup` | `/index.bundle?platform={platform}&dev=true` | Veja [O warm-up](#o-warm-up). |
+
+### O warm-up
+
+Antes de abrir o app, o suricato-host baixa uma vez o bundle do app pelo dev server do host e espera ficar pronto. O dev server compila nessa primeira requisição e guarda na memória, então quando o app pede logo depois, a resposta é imediata.
+
+Sem isso, o app pode pedir o bundle enquanto ele ainda compila e travar em "Bundling…", na tela branca ou em "Unable to load script".
+
+- O caminho padrão, `/index.bundle?platform={platform}&dev=true`, é o do React Native (Metro e Re.Pack).
+- `{platform}` é o único marcador: ele vira `android` no `suricato-host android` e `ios` no `suricato-host ios`. Então, no Android, a requisição é `http://localhost:8081/index.bundle?platform=android&dev=true`.
+- Se a sua entrada tem outro nome, escreva o caminho: `warmup: '/main.bundle?platform={platform}&dev=true'`.
+- `warmup: false` desliga. Se o warm-up falhar, o suricato-host mostra um aviso e segue.
+
+### Variáveis que o suricato-host passa aos seus comandos
+
+Todo comando que o suricato-host sobe (`start`, `install`, `run`) recebe algumas variáveis de ambiente a mais. Você pode usá-las dentro dos seus próprios comandos:
+
+| Variável | Valor |
+|---|---|
+| `SURICATO_HOST` | Sempre `1`, para um script saber que está rodando pelo suricato-host. |
+| `SURICATO_HOST_DIR` | A pasta do host (o clone do cache, ou o seu `--host-path`). |
+| `SURICATO_HOST_DEVICE` | O aparelho que a ferramenta escolheu: um serial do adb ou um UDID de simulador. Só no `run` nativo. |
+| `SURICATO_MINI_APP_DIR` | A pasta do seu mini app. |
+| `SURICATO_MINI_APP_NAME` | O `miniApp.name`. |
+| `SURICATO_MINI_APP_PORT` | O `miniApp.port`. |
+| `FORCE_COLOR` | `1`, para os logs manterem as cores (a não ser que você defina `NO_COLOR`). |
+
+Por exemplo, com mais de um aparelho, este comando de build sempre usa o aparelho que você passou no `--device`, sem escrever duas vezes:
+
+```js
+android: { applicationId: 'com.acme.superapp', run: 'npx react-native run-android --no-packager --deviceId "$SURICATO_HOST_DEVICE"' }
+```
+
+Quando a mesma variável existe em mais de um lugar, a última ganha: o seu shell, depois estas variáveis, depois o seu `env`.
+
+### O que o host não herda
+
+Quando você roda o suricato-host pelo seu gerenciador (`npm run host`, `yarn host`), esse gerenciador adiciona variáveis feitas para o **seu** projeto: `npm_*`, `INIT_CWD`, o seu `node_modules/.bin` no `PATH` e, com o Plug'n'Play do Yarn, o carregador dele no `NODE_OPTIONS`. Se o host enxergasse isso, ele poderia rodar as ferramentas do seu mini app ou quebrar (um carregador PnP de outro projeto quebra a resolução de módulos).
+
+Por isso o `install`, o `start` e o `run` do host recebem o seu ambiente **sem** essas entradas. O `start` do seu mini app continua com elas, porque elas são dele.
+
+### `env` como função
+
+O `env` pode ser uma função em vez de um objeto. Este é o único lugar em que o suricato-host devolve valores para a sua config, então leia isto antes de usar.
+
+**O que acontece, passo a passo:**
+
+1. Você escreve uma função no `env`, em vez de um objeto.
+2. Logo antes de subir o host (e de novo antes do build nativo), o suricato-host chama essa função uma vez.
+3. Ele passa **um argumento**: um objeto que o suricato-host monta a partir da sua config e da sua máquina. Você nunca escreve esse objeto.
+4. O objeto que a sua função devolver é usado exatamente como `env: { ... }`.
+
+**O que o argumento traz, e de onde vem cada valor:**
+
+| Valor | Vem de |
+|---|---|
+| `miniApp.name` | O `miniApp.name` da sua config, ou o `name` do seu `package.json` sem o escopo ([Padrões](#padrões-o-que-o-suricato-host-preenche)). |
+| `miniApp.port` | O `miniApp.port` da sua config. |
+| `miniApp.directory` | A pasta onde você rodou o comando. |
+| `host.port` | O `host.port` da sua config. |
+| `host.ref` | O `host.ref` da sua config, ou o `--ref`. |
+| `host.directory` | O clone do cache, ou o seu `--host-path`. |
+| `platform` | `'android'` no `suricato-host android`, `'ios'` no `suricato-host ios`, `null` no `start`. |
+
+**Exemplo.** Esta função lê só o nome do mini app:
+
+```js
+env: ({ miniApp }) => ({ LOCAL_REMOTES: miniApp.name })
+```
+
+Num repositório cujo `package.json` diz `"name": "@acme/cart"` e cuja config não tem `miniApp.name`, o suricato-host chama a função com `miniApp.name` igual a `cart`. A função devolve `{ LOCAL_REMOTES: 'cart' }`, e o host sobe com `LOCAL_REMOTES=cart`. É o mesmo que escrever `env: { LOCAL_REMOTES: 'cart' }`.
+
+**Quando usar:** só quando um mesmo arquivo de config é compartilhado por vários mini apps (copiado por um script, por exemplo), para cada um preencher o próprio nome. Com uma config por mini app, escreva o objeto: é mais fácil de ler.
+
+Os valores viram texto, e `undefined` remove a variável. O `miniApp.env` aceita função do mesmo jeito.
 
 ## Problemas comuns
 
