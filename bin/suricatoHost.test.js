@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { isPortFree } from '../src/network/isPortFree.js'
-import { createWorkspace, runTool } from './helpers/fixtures.js'
+import { createWorkspace, runTool } from './suricatoHost.fixtures.js'
 
 const isUnix = process.platform !== 'win32'
 

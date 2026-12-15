@@ -1,4 +1,4 @@
-import { parseArguments } from '../parseArguments.js'
+import { parseArguments } from './parseArguments.js'
 
 describe('parseArguments', () => {
   it('reads the command and camel-cases the flags', () => {

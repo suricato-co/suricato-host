@@ -30,8 +30,9 @@ Node 22 or newer, pnpm 11. The tests create temporary git repositories and start
 
 ## Tests
 
-- Unit tests live next to the code, in `__tests__/` folders (`src/config/__tests__/validateConfig.test.js`).
-- Integration tests live in the root `__tests__/` folder. They build a fake host as a bare git repository and a fake mini app, then run the real CLI as a child process.
+- Every test sits next to the file it tests, with the same name plus `.test.js`: `src/config/validateConfig.js` is tested by `src/config/validateConfig.test.js`. There are no `__tests__` folders.
+- The end-to-end test of the command is `bin/suricatoHost.test.js`. It builds a fake host as a bare git repository and a fake mini app (helpers in `bin/suricatoHost.fixtures.js`), then runs the real CLI as a child process.
+- Test files (`*.test.js`, `*.fixtures.js`) are left out of the published package.
 - Every bug fix comes with a test that fails without it.
 
 ## Commits and branches

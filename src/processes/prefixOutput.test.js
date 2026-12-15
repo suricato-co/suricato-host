@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { prefixOutput } from '../prefixOutput.js'
+import { prefixOutput } from './prefixOutput.js'
 
 const collect = (options = {}) => {
   const lines = []

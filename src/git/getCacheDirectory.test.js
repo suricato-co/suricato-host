@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import { getCacheDirectory, getCacheRoot, parseRepository, toRefSlug } from '../getCacheDirectory.js'
+import { getCacheDirectory, getCacheRoot, parseRepository, toRefSlug } from './getCacheDirectory.js'
 
 describe('parseRepository', () => {
   it('reads scp-like SSH URLs', () => {

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { getInstallReason } from '../prepareHost.js'
+import { getInstallReason } from './prepareHost.js'
 
 const CURRENT = { file: 'pnpm-lock.yaml', hash: 'sha256:new' }
 

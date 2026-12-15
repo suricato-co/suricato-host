@@ -1,4 +1,4 @@
-import { parseRemoteRefs, resolveRemoteRef } from '../resolveRef.js'
+import { parseRemoteRefs, resolveRemoteRef } from './resolveRef.js'
 
 const createExec = (result) => () => Promise.resolve({ code: 0, stderr: '', stdout: '', ...result })
 

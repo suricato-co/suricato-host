@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import { cleanHostEnv, cleanNodeOptions } from '../cleanHostEnv.js'
+import { cleanHostEnv, cleanNodeOptions } from './cleanHostEnv.js'
 
 const MINI_APP = path.join(path.sep, 'work', 'cart')
 

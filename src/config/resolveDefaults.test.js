@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { resolveHost, resolveMiniApp, stripScope } from '../resolveDefaults.js'
+import { resolveHost, resolveMiniApp, stripScope } from './resolveDefaults.js'
 
 const createDirectory = (files) => {
   const directory = mkdtempSync(path.join(tmpdir(), 'suricato-defaults-'))

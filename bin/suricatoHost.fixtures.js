@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const BIN = fileURLToPath(new URL('../../bin/suricatoHost.js', import.meta.url))
+const BIN = fileURLToPath(new URL('./suricatoHost.js', import.meta.url))
 
 const GIT_IDENTITY = ['-c', 'user.email=test@example.com', '-c', 'user.name=Test']
 

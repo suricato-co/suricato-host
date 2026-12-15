@@ -1,6 +1,6 @@
 import http from 'node:http'
 
-import { resolveWarmupUrl, warmUpBundle } from '../warmUpBundle.js'
+import { resolveWarmupUrl, warmUpBundle } from './warmUpBundle.js'
 
 const listen = (handler) => new Promise((resolve) => {
   const server = http.createServer(handler)

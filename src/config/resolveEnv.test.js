@@ -1,4 +1,4 @@
-import { mergeEnv, resolveEnv } from '../resolveEnv.js'
+import { mergeEnv, resolveEnv } from './resolveEnv.js'
 
 describe('resolveEnv', () => {
   it('merges base, tool and config, with the config winning', () => {

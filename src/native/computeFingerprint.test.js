@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { computeFingerprint } from '../computeFingerprint.js'
+import { computeFingerprint } from './computeFingerprint.js'
 
 const write = (directory, file, content) => {
   mkdirSync(path.dirname(path.join(directory, file)), { recursive: true })

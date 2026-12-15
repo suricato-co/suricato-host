@@ -1,5 +1,4 @@
-import { getDeviceKey, parseDevices, parseLauncherActivity, selectDevice } from '../android/adb.js'
-import { parseSimulators, selectSimulator } from '../ios/simctl.js'
+import { getDeviceKey, parseDevices, parseLauncherActivity, selectDevice } from './adb.js'
 
 describe('android devices', () => {
   const output = 'List of devices attached\nemulator-5554\tdevice\nR58M12345\tunauthorized\n\n'
@@ -57,26 +56,5 @@ describe('parseLauncherActivity', () => {
     expect(parseLauncherActivity('priority=0 preferredOrder=0 match=0x108000\ncom.suricato.surikids/.MainActivity\n')).toBe('com.suricato.surikids/.MainActivity')
 
     expect(parseLauncherActivity('No activity found\n')).toBeNull()
-  })
-})
-
-describe('ios simulators', () => {
-  const output = JSON.stringify({
-    devices: {
-      'com.apple.CoreSimulator.SimRuntime.iOS-19-0': [
-        { name: 'iPhone 17', state: 'Booted', udid: 'AAA' },
-        { name: 'iPhone 17 Pro', state: 'Shutdown', udid: 'BBB' }
-      ]
-    }
-  })
-
-  it('parses booted simulators', () => {
-    expect(parseSimulators(output)).toEqual([{ name: 'iPhone 17', runtime: 'iOS-19-0', udid: 'AAA' }])
-  })
-
-  it('selects like android', () => {
-    expect(selectSimulator(parseSimulators(output))).toBe('AAA')
-
-    expect(() => selectSimulator([])).toThrow('No iOS simulator is booted.')
   })
 })

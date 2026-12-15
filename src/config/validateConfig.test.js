@@ -1,4 +1,4 @@
-import { collectProblems, suggest, validateConfig } from '../validateConfig.js'
+import { collectProblems, suggest, validateConfig } from './validateConfig.js'
 
 const createConfig = (overrides = {}) => ({
   host: {
