@@ -46,4 +46,12 @@ Node 22 or newer, pnpm 11. The tests create temporary git repositories and start
 
 1. Bump `version` in `package.json` and commit.
 2. Tag it: `git tag v<version>` and push the tag.
-3. The `publish.yml` workflow lints, tests and publishes to npmjs (with provenance) and to GitHub Packages, then creates the GitHub release. If the version is already on npmjs (published by hand), it skips npmjs and still publishes to GitHub Packages. After a manual `npm publish`, wait until `npm view @suricato-co/suricato-host@<version> version` prints the version before pushing the tag: npmjs takes a few minutes to show a new version, and until then the workflow tries to publish it again and fails with a 404.
+3. The `publish.yml` workflow lints, tests and publishes to npmjs (with provenance) and to GitHub Packages, then creates the GitHub release.
+
+npmjs trusts this workflow through [trusted publishing](https://docs.npmjs.com/trusted-publishers): the job gets a short-lived token by OIDC, so there is no npm token in the repository secrets. The trust is tied to the repository `suricato-co/suricato-host` and the file `.github/workflows/publish.yml`; renaming the file or moving the repository breaks publishing until it is registered again. `npm trust list @suricato-co/suricato-host` shows it, and a maintainer registers it with:
+
+```bash
+npm trust github @suricato-co/suricato-host --file publish.yml --repository suricato-co/suricato-host --allow-publish --yes
+```
+
+If the version is already on npmjs, the workflow skips npmjs and still publishes to GitHub Packages, so a failed run can be re-run safely.
