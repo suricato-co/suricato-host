@@ -22,19 +22,19 @@ npx suricato-host android
 ```
 
 ```
-suricato-host 0.1.0
-[1/7] Syncing host suri-kids@main
-  already at 7f3b4e6
+suricato-host 0.1.3
+[1/7] Syncing host superapp-host@main
+  already at 3f9c2a1
 [2/7] Installing host dependencies
   up to date
 [3/7] Starting dev servers
-[home] ℹ Server listening at http://127.0.0.1:9001
+[cart] ℹ Server listening at http://127.0.0.1:9001
 [host] ℹ Server listening at http://127.0.0.1:8081
 [4/7] Waiting for ports 9001 and 8081
 [5/7] Reversing ports on emulator-5554: 8081, 9001
 [6/7] Warming up the host bundle (http://localhost:8081/index.bundle?platform=android&dev=true)
   ready in 2.5s (7.6 MB)
-[7/7] Native code unchanged, opening com.suricato.surikids
+[7/7] Native code unchanged, opening com.acme.superapp
 
 ✔ Ready. Press Ctrl+C to stop.
 ```
