@@ -53,7 +53,7 @@ describe('getDeviceKey', () => {
 
 describe('parseLauncherActivity', () => {
   it('reads the component from resolve-activity', () => {
-    expect(parseLauncherActivity('priority=0 preferredOrder=0 match=0x108000\ncom.suricato.surikids/.MainActivity\n')).toBe('com.suricato.surikids/.MainActivity')
+    expect(parseLauncherActivity('priority=0 preferredOrder=0 match=0x108000\ncom.acme.superapp/.MainActivity\n')).toBe('com.acme.superapp/.MainActivity')
 
     expect(parseLauncherActivity('No activity found\n')).toBeNull()
   })

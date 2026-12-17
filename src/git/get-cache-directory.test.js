@@ -4,7 +4,7 @@ import { getCacheDirectory, getCacheRoot, parseRepository, toRefSlug } from './g
 
 describe('parseRepository', () => {
   it('reads scp-like SSH URLs', () => {
-    expect(parseRepository('git@github.com:suricato-co/suri-kids.git')).toEqual({ host: 'github.com', name: 'suri-kids', owner: 'suricato-co' })
+    expect(parseRepository('git@github.com:acme/superapp-host.git')).toEqual({ host: 'github.com', name: 'superapp-host', owner: 'acme' })
   })
 
   it('reads HTTPS and ssh:// URLs', () => {
@@ -32,9 +32,9 @@ describe('toRefSlug', () => {
 
 describe('getCacheDirectory', () => {
   it('builds host/owner/name/ref under the root', () => {
-    const directory = getCacheDirectory({ ref: 'v2.4.6', repository: 'git@github.com:suricato-co/suri-kids.git', root: '/cache' })
+    const directory = getCacheDirectory({ ref: 'v1.2.0', repository: 'git@github.com:acme/superapp-host.git', root: '/cache' })
 
-    expect(directory).toBe(path.join('/cache', 'github.com', 'suricato-co', 'suri-kids', 'v2.4.6'))
+    expect(directory).toBe(path.join('/cache', 'github.com', 'acme', 'superapp-host', 'v1.2.0'))
   })
 })
 

@@ -86,7 +86,7 @@ describe('resolveHost warmup', () => {
 
 describe('stripScope', () => {
   it('removes the npm scope', () => {
-    expect(stripScope('@suri-kids/home')).toBe('home')
+    expect(stripScope('@acme/home')).toBe('home')
 
     expect(stripScope('home')).toBe('home')
   })
