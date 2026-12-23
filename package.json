@@ -1,6 +1,6 @@
 {
   "name": "@suricato-co/suricato-host",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Run a micro frontend (mini app) against its host app from the mini app repository alone: clone, install, serve and launch in one command.",
   "keywords": [
     "module-federation",
