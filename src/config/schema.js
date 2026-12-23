@@ -12,6 +12,7 @@ const SCHEMA = {
         type: 'object'
       },
       env: { type: 'env' },
+      envFile: { type: 'string' },
       install: { type: 'string' },
       ios: {
         fields: {

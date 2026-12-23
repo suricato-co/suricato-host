@@ -213,6 +213,7 @@ export default defineConfig({
 | `install` | | depends on the package manager ([list](#defaults-what-suricato-host-fills-in)) | Installs the host dependencies. |
 | `start` | | `npm run start`, with the host's package manager ([how](#defaults-what-suricato-host-fills-in)) | Starts the host dev server. |
 | `env` | | `{}` | Variables the host starts with, for example `{ LOCAL_REMOTES: 'cart' }` (see [below](#telling-the-host-to-load-your-mini-app-env)). Also used by the native `run`. |
+| `envFile` | | | Path, relative to the mini app root, of a `.env` file with variables that only the host gets, for example `'.env.host'` (see [below](#giving-the-host-its-own-env-file-envfile)). Used by `install`, `start` and the native `run`. |
 | `nativePaths` | | `android`, `ios` and `package.json`, if they exist ([how](#defaults-what-suricato-host-fills-in)) | Paths, relative to the host root, whose content decides when a native rebuild is needed. |
 | `startTimeout` | | `120000` | Milliseconds to wait for `port` to accept connections (also the limit for the warm-up). |
 | `warmup` | | the React Native bundle ([details](#the-warm-up)) | Path requested on the host dev server before the app opens, so the first bundle is already compiled. `false` skips it. |
@@ -258,6 +259,43 @@ That's all: the host dev server (and the native build) start with `LOCAL_REMOTES
 - If your host has no switch like this yet, add one there once. It is a host change, not something suricato-host can do for you.
 - If your host already loads every remote from localhost in development, you don't need `env`.
 - `miniApp.env` works the same way, for your mini app dev server.
+
+### Giving the host its own env file (`envFile`)
+
+The host is another project, with variables of its own: API URLs, keys, a registry token. They are not in its repository, so a fresh clone does not have them, and they should not be written in your config, which is committed. Put them in a file next to your config:
+
+```bash
+# .env.host
+API_URL=https://staging.acme.com
+API_KEY=your-key
+```
+
+```js
+host: {
+  env: { LOCAL_REMOTES: 'cart' },
+  envFile: '.env.host'
+}
+```
+
+The host's `install`, `start` and native `run` get these variables. Your mini app never sees them, and your mini app's own `.env` is not touched.
+
+- **Add the file to your `.gitignore`.** A `.env` line there does not cover `.env.host`. Commit a `.env.host.example` with the names and no values, so your team knows what to fill in.
+- The path is relative to the mini app root (`../shared/.env.host` and absolute paths work too).
+- If the file does not exist, suricato-host stops before cloning and says so. `suricato-host doctor` checks it too.
+- If a variable is in both, `env` wins over `envFile`.
+- Only the number of variables is printed, never their names or values.
+- The format is the usual `NAME=value`, with quotes, `#` comments and `export` accepted. `${OTHER}` is not expanded.
+- Changing the file does not trigger a native rebuild. If your native code bakes a variable into the app, run once with `--rebuild`.
+
+suricato-host passes the values as environment variables; it does not write a file into the clone. That is enough for anything that reads `process.env`. If your host reads the `.env` **file** itself (`react-native-config` does), copy it in the start command:
+
+```js
+host: {
+  start: 'cp "$SURICATO_MINI_APP_DIR/.env.host" .env && npm start'
+}
+```
+
+With `--host-path`, that command replaces the `.env` of your own copy of the host.
 
 Need a value suricato-host already knows, like the device it picked? See [Variables suricato-host gives your commands](#variables-suricato-host-gives-your-commands).
 
@@ -439,7 +477,7 @@ For example, with more than one device, this build command always targets the de
 android: { applicationId: 'com.acme.superapp', run: 'npx react-native run-android --no-packager --deviceId "$SURICATO_HOST_DEVICE"' }
 ```
 
-When the same variable exists in more than one place, the last one wins: your shell, then these variables, then your `env`.
+When the same variable exists in more than one place, the last one wins: your shell, then these variables, then `host.envFile`, then your `env`.
 
 ### What the host does not inherit
 

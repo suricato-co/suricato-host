@@ -23,6 +23,7 @@ describe('validateConfig', () => {
       host: {
         android: { applicationId: 'com.acme', extraPorts: [9002], run: 'pnpm android' },
         env: { LOCAL_REMOTES: 'cart' },
+        envFile: '.env.host',
         install: 'pnpm install',
         ios: { bundleId: 'com.acme', run: 'pnpm ios' },
         mode: 'source',

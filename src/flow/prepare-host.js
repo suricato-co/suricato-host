@@ -3,7 +3,9 @@ import path from 'node:path'
 
 import { createCliError, EXIT_CODES } from '../cli/cli-error.js'
 import { cleanHostEnv } from '../config/clean-host-env.js'
+import { describeEnvFile, loadEnvFile } from '../config/load-env-file.js'
 import { resolveHost } from '../config/resolve-defaults.js'
+import { resolveEnv } from '../config/resolve-env.js'
 import { getCacheDirectory, getCacheRoot } from '../git/get-cache-directory.js'
 import { readHostCommit, syncHost } from '../git/sync-host.js'
 import { readPackageJson } from '../package-manager/detect-package-manager.js'
@@ -61,7 +63,7 @@ const getInstallReason = ({ current, directory, packageJson, state }) => {
   return state.lockfileHash !== current.hash ? `${current.file} changed` : null
 }
 
-const installDependencies = async ({ cwd, env, flags, host, lifecycle, logger, stateFile }) => {
+const installDependencies = async ({ cwd, env, fileEnv, flags, host, lifecycle, logger, stateFile }) => {
   const current = await hashLockfile(host.directory)
 
   const state = await readState(stateFile)
@@ -78,7 +80,9 @@ const installDependencies = async ({ cwd, env, flags, host, lifecycle, logger, s
 
   logger.info(logger.colors.dim(`  $ ${host.install}`))
 
-  const result = await runCommand(host.install, { cwd: host.directory, env: cleanHostEnv(env, { miniAppDirectory: cwd }) })
+  const installEnv = resolveEnv({ base: cleanHostEnv(env, { miniAppDirectory: cwd }), env: fileEnv })
+
+  const result = await runCommand(host.install, { cwd: host.directory, env: installEnv })
 
   if (lifecycle.isStopping()) {
     return { installed: false, reason: 'stopped' }
@@ -112,6 +116,10 @@ const syncLabel = ({ isLocal, ref, repository, result }) => {
 const prepareHost = async ({ config, cwd, env, exec, flags, lifecycle, logger, nextStep }) => {
   const location = resolveHostDirectory({ config, cwd, env, flags })
 
+  const { envFile } = config.host
+
+  const fileEnv = await loadEnvFile({ cwd, envFile })
+
   const hostName = path.basename(config.host.repository).replace(/\.git$/, '')
 
   nextStep(`Syncing host ${logger.colors.bold(`${hostName}@${location.ref}`)}`)
@@ -124,13 +132,17 @@ const prepareHost = async ({ config, cwd, env, exec, flags, lifecycle, logger, n
 
   logger.debug(`  host directory: ${location.directory}`)
 
-  const host = await resolveHost(config.host, { directory: location.directory, ref: location.ref })
+  if (envFile) {
+    logger.info(`  host env from ${describeEnvFile({ envFile, variables: fileEnv })}`)
+  }
+
+  const host = await resolveHost(config.host, { directory: location.directory, fileEnv, ref: location.ref })
 
   const stateFile = getStateFile({ cacheRoot: location.cacheRoot, directory: location.directory })
 
   nextStep('Installing host dependencies')
 
-  const install = await installDependencies({ cwd, env, flags, host, lifecycle, logger, stateFile })
+  const install = await installDependencies({ cwd, env, fileEnv, flags, host, lifecycle, logger, stateFile })
 
   if (!install.installed) {
     logger.info(`  ${install.reason}`)

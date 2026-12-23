@@ -9,9 +9,12 @@ const BIN = fileURLToPath(new URL('./suricato-host.js', import.meta.url))
 
 const GIT_IDENTITY = ['-c', 'user.email=test@example.com', '-c', 'user.name=Test']
 
-const SERVER_SCRIPT = `import http from 'node:http'
+const createServerScript = (envLog) => `import { appendFileSync } from 'node:fs'
+import http from 'node:http'
 
 const port = Number(process.argv[2])
+
+appendFileSync(${JSON.stringify(envLog)}, process.env.FAKE_LABEL + ' ' + process.env.HOST_SECRET + '\\n')
 
 http.createServer((request, response) => response.end(String(process.env.FAKE_LABEL))).listen(port, () => {
   process.stdout.write('listening on ' + port + '\\n')
@@ -59,16 +62,24 @@ const createWorkspace = async () => {
 
   const binDirectory = path.join(root, 'bin')
 
-  write(path.join(hostSource, 'server.js'), SERVER_SCRIPT)
+  const configFile = path.join(miniApp, 'suricato-host.config.mjs')
+
+  const envLog = path.join(root, 'env.log')
+
+  write(path.join(hostSource, 'server.js'), createServerScript(envLog))
 
   write(path.join(hostSource, 'build.js'), `import { appendFileSync } from 'node:fs'
 
 appendFileSync(${JSON.stringify(path.join(root, 'builds.log'))}, process.env.ANDROID_SERIAL + ' ' + process.env.LOCAL_REMOTE + '\\n')
+
+appendFileSync(${JSON.stringify(envLog)}, 'run ' + process.env.HOST_SECRET + '\\n')
 `)
 
   write(path.join(hostSource, 'install.js'), `import { appendFileSync, mkdirSync } from 'node:fs'
 
 appendFileSync(${JSON.stringify(path.join(root, 'installs.log'))}, 'install\\n')
+
+appendFileSync(${JSON.stringify(envLog)}, 'install ' + process.env.HOST_SECRET + '\\n')
 
 mkdirSync('node_modules', { recursive: true })
 `)
@@ -96,7 +107,7 @@ mkdirSync('node_modules', { recursive: true })
 
   git(root, ['clone', '-q', '--bare', hostSource, repository])
 
-  write(path.join(miniApp, 'server.js'), SERVER_SCRIPT)
+  write(path.join(miniApp, 'server.js'), createServerScript(envLog))
 
   write(path.join(miniApp, 'package.json'), `${JSON.stringify({
     name: '@acme/cart',
@@ -104,7 +115,7 @@ mkdirSync('node_modules', { recursive: true })
     type: 'module'
   }, null, 2)}\n`)
 
-  write(path.join(miniApp, 'suricato-host.config.mjs'), `export default {
+  write(configFile, `export default {
   host: {
     android: { applicationId: 'com.acme.host' },
     env: { FAKE_LABEL: 'host', LOCAL_REMOTE: 'cart' },
@@ -169,6 +180,11 @@ esac
     repository,
     revokeLocalNetwork: () => rmSync(path.join(root, 'local-network'), { force: true }),
     root,
+    setEnvFile: (envFile) => {
+      const config = readFileSync(configFile, 'utf-8')
+
+      write(configFile, config.replace('    install:', `    envFile: ${JSON.stringify(envFile)},\n    install:`))
+    },
     setSdkLevel: (level) => write(path.join(root, 'sdk'), `${level}\n`)
   }
 }

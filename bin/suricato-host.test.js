@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { isPortFree } from '../src/network/is-port-free.js'
-import { createWorkspace, runTool } from './suricato-host.fixtures.js'
+import { createWorkspace, runTool, write } from './suricato-host.fixtures.js'
 
 const isUnix = process.platform !== 'win32'
 
@@ -125,6 +125,40 @@ describeUnix('suricato-host (integration)', () => {
     await runTool(workspace, ['android'])
 
     expect(workspace.readLog('adb.log').some((line) => line.includes('pm grant') || line.includes('dumpsys'))).toBe(false)
+  })
+
+  it('gives host.envFile to every host command and never to the mini app', async () => {
+    workspace.setEnvFile('.env.host')
+
+    write(path.join(workspace.miniApp, '.env.host'), 'HOST_SECRET=s3cret\nFAKE_LABEL=from-file\n')
+
+    const result = await runTool(workspace, ['android'])
+
+    expect(result.code).toBe(0)
+
+    expect(result.output).toContain('host env from .env.host (2 variables)')
+
+    expect(result.output).not.toContain('s3cret')
+
+    expect(workspace.readLog('env.log').sort()).toEqual(['host s3cret', 'install s3cret', 'mini-app undefined', 'run s3cret'])
+  })
+
+  it('stops before cloning when host.envFile does not exist', async () => {
+    workspace.setEnvFile('.env.host')
+
+    const result = await runTool(workspace, ['start'], { stopWhen: null })
+
+    expect(result.code).toBe(1)
+
+    expect(result.output).toContain('host.envFile does not exist: ')
+
+    expect(result.output).toContain('.env.host')
+
+    expect(result.output).not.toContain('cloned')
+
+    const report = await runTool(workspace, ['doctor'], { stopWhen: null })
+
+    expect(report.output).toContain('host.envFile does not exist: ')
   })
 
   it('uses --host-path without touching the cache', async () => {

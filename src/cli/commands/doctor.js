@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 
 import { loadConfig } from '../../config/load-config.js'
+import { describeEnvFile, loadEnvFile } from '../../config/load-env-file.js'
 import { resolveMiniApp } from '../../config/resolve-defaults.js'
 import { getCacheDirectory, getCacheRoot } from '../../git/get-cache-directory.js'
 import { resolveRemoteRef } from '../../git/resolve-ref.js'
@@ -71,6 +72,22 @@ const checkConfig = async ({ cwd, flags, report }) => {
     report.add('fail', error.message, error.details?.join('; ') || error.hint)
 
     return null
+  }
+}
+
+const checkEnvFile = async ({ config, cwd, report }) => {
+  const { envFile } = config.host
+
+  if (!envFile) {
+    return
+  }
+
+  try {
+    const variables = await loadEnvFile({ cwd, envFile })
+
+    report.add('ok', `Host env file ${describeEnvFile({ envFile, variables })}`)
+  } catch (error) {
+    report.add('fail', error.message, error.hint)
   }
 }
 
@@ -206,6 +223,8 @@ const doctor = async ({ cwd, env, exec, flags, logger, positionals }) => {
       name: miniApp.packageManager.name,
       report
     })
+
+    await checkEnvFile({ config, cwd, report })
 
     await checkRepository({ config, exec, report })
 

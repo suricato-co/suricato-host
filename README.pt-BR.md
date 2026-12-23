@@ -215,6 +215,7 @@ export default defineConfig({
 | `install` | | depende do gerenciador ([lista](#padrões-o-que-o-suricato-host-preenche)) | Instala as dependências do host. |
 | `start` | | `npm run start`, com o gerenciador do host ([como](#padrões-o-que-o-suricato-host-preenche)) | Sobe o dev server do host. |
 | `env` | | `{}` | Variáveis com que o host sobe, por exemplo `{ LOCAL_REMOTES: 'cart' }` (veja [abaixo](#dizendo-ao-host-para-carregar-o-seu-mini-app-env)). Também usadas no `run` nativo. |
+| `envFile` | | | Caminho, relativo à raiz do mini app, de um arquivo `.env` com variáveis que só o host recebe, por exemplo `'.env.host'` (veja [abaixo](#dando-ao-host-um-arquivo-de-env-só-dele-envfile)). Usado no `install`, no `start` e no `run` nativo. |
 | `nativePaths` | | `android`, `ios` e `package.json`, se existirem ([como](#padrões-o-que-o-suricato-host-preenche)) | Caminhos, relativos à raiz do host, cujo conteúdo decide quando é preciso recompilar o app nativo. |
 | `startTimeout` | | `120000` | Milissegundos para a `port` aceitar conexão (também é o limite do warm-up). |
 | `warmup` | | o bundle do React Native ([detalhes](#o-warm-up)) | Caminho pedido ao dev server do host antes de abrir o app, para o primeiro bundle já estar compilado. `false` desliga. |
@@ -260,6 +261,43 @@ Só isso: o dev server do host (e o build nativo) sobem com `LOCAL_REMOTES=cart`
 - Se o seu host ainda não tem uma chave assim, adicione uma vez lá. É uma mudança no host, não algo que o suricato-host faz por você.
 - Se o seu host já busca todos os remotes do localhost em desenvolvimento, você não precisa do `env`.
 - O `miniApp.env` funciona do mesmo jeito, para o dev server do seu mini app.
+
+### Dando ao host um arquivo de env só dele (`envFile`)
+
+O host é outro projeto, com variáveis só dele: URLs de API, chaves, um token de registry. Elas não estão no repositório dele, então um clone novo não as tem, e não devem ser escritas na sua config, que vai para o git. Coloque num arquivo ao lado da config:
+
+```bash
+# .env.host
+API_URL=https://staging.acme.com
+API_KEY=sua-chave
+```
+
+```js
+host: {
+  env: { LOCAL_REMOTES: 'cart' },
+  envFile: '.env.host'
+}
+```
+
+O `install`, o `start` e o `run` nativo do host recebem essas variáveis. O seu mini app nunca as vê, e o `.env` do próprio mini app não é tocado.
+
+- **Coloque o arquivo no `.gitignore`.** Uma linha `.env` lá não cobre o `.env.host`. Commite um `.env.host.example` com os nomes e sem valores, para o time saber o que preencher.
+- O caminho é relativo à raiz do mini app (`../shared/.env.host` e caminhos absolutos também funcionam).
+- Se o arquivo não existir, o suricato-host para antes de clonar e avisa. O `suricato-host doctor` também confere.
+- Se a variável estiver nos dois, o `env` ganha do `envFile`.
+- Só a quantidade de variáveis aparece no terminal, nunca os nomes ou os valores.
+- O formato é o de sempre, `NOME=valor`, com aspas, comentários `#` e `export` aceitos. `${OUTRA}` não é expandido.
+- Mudar o arquivo não recompila o app nativo. Se o seu código nativo grava uma variável no app, rode uma vez com `--rebuild`.
+
+O suricato-host passa os valores como variáveis de ambiente; ele não grava um arquivo dentro do clone. Isso basta para tudo que lê `process.env`. Se o seu host lê o **arquivo** `.env` (é o caso do `react-native-config`), copie no comando de start:
+
+```js
+host: {
+  start: 'cp "$SURICATO_MINI_APP_DIR/.env.host" .env && npm start'
+}
+```
+
+Com `--host-path`, esse comando substitui o `.env` da sua própria cópia do host.
 
 Precisa de um valor que o suricato-host já conhece, como o aparelho que ele escolheu? Veja [Variáveis que o suricato-host passa aos seus comandos](#variáveis-que-o-suricato-host-passa-aos-seus-comandos).
 
@@ -441,7 +479,7 @@ Por exemplo, com mais de um aparelho, este comando de build sempre usa o aparelh
 android: { applicationId: 'com.acme.superapp', run: 'npx react-native run-android --no-packager --deviceId "$SURICATO_HOST_DEVICE"' }
 ```
 
-Quando a mesma variável existe em mais de um lugar, a última ganha: o seu shell, depois estas variáveis, depois o seu `env`.
+Quando a mesma variável existe em mais de um lugar, a última ganha: o seu shell, depois estas variáveis, depois o `host.envFile`, depois o seu `env`.
 
 ### O que o host não herda
 

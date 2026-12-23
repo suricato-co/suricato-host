@@ -35,7 +35,7 @@ const resolveNativePaths = (nativePaths, directory) => {
   return DEFAULT_NATIVE_PATHS.filter((name) => existsSync(path.join(directory, name)))
 }
 
-const resolveHost = async (host, { directory, ref }) => {
+const resolveHost = async (host, { directory, fileEnv = {}, ref }) => {
   const packageManager = await detectPackageManager(directory, host.packageManager)
 
   return {
@@ -45,7 +45,7 @@ const resolveHost = async (host, { directory, ref }) => {
       run: host.android?.run ?? getRunCommand(packageManager, 'android')
     },
     directory,
-    env: host.env ?? {},
+    env: { ...fileEnv, ...host.env },
     install: host.install ?? getInstallCommand(packageManager),
     ios: {
       bundleId: host.ios?.bundleId ?? null,

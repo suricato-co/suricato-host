@@ -72,6 +72,21 @@ describe('resolveHost', () => {
   })
 })
 
+describe('resolveHost env', () => {
+  it('puts host.env on top of the env file', async () => {
+    const directory = createDirectory({ 'package.json': '{}' })
+
+    const host = await resolveHost({
+      env: { LOCAL_REMOTES: 'cart', SHARED: 'config' },
+      port: 1,
+      ref: 'main',
+      repository: 'x'
+    }, { directory, fileEnv: { API_KEY: 'secret', SHARED: 'file' }, ref: 'main' })
+
+    expect(host.env).toEqual({ API_KEY: 'secret', LOCAL_REMOTES: 'cart', SHARED: 'config' })
+  })
+})
+
 describe('resolveHost warmup', () => {
   it('can be turned off or changed', async () => {
     const directory = createDirectory({ 'package.json': '{}' })
