@@ -183,6 +183,7 @@ export default defineConfig({
       run: 'pnpm android'
     },
     env: { LOCAL_REMOTES: 'cart' },
+    envFile: '.env.host',
     install: 'pnpm install',
     ios: {
       bundleId: 'com.acme.superapp',
@@ -461,7 +462,7 @@ Isso roda depois de um build e antes de abrir o app. Se a concessão falhar, o s
 
 ### Variáveis que o suricato-host passa aos seus comandos
 
-Todo comando que o suricato-host sobe (`start`, `install`, `run`) recebe algumas variáveis de ambiente a mais. Você pode usá-las dentro dos seus próprios comandos:
+Os dois comandos de `start` (o seu e o do host) e o `run` nativo do host recebem algumas variáveis de ambiente a mais. Você pode usá-las dentro dos seus próprios comandos. O `install` do host não as recebe: da sua config, ele só recebe o `host.envFile`.
 
 | Variável | Valor |
 |---|---|
