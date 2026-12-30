@@ -24,7 +24,7 @@ describe('parseArguments', () => {
   it('rejects an unknown command with the list of commands', () => {
     expect(() => parseArguments(['deploy'])).toThrow(expect.objectContaining({
       exitCode: 1,
-      hint: expect.stringContaining('android, clean, doctor, ios, start, sync'),
+      hint: expect.stringContaining('android, clean, debug, doctor, ios, start, sync'),
       message: 'Unknown command "deploy".'
     }))
   })

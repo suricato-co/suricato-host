@@ -36,7 +36,7 @@ suricato-host 0.1.3
   ready in 2.5s (7.6 MB)
 [7/7] Native code unchanged, opening com.acme.superapp
 
-✔ Ready. Press Ctrl+C to stop.
+✔ Ready. Press j to open DevTools, Ctrl+C to stop.
 ```
 
 ---
@@ -308,8 +308,20 @@ Need a value suricato-host already knows, like the device it picked? See [Variab
 | `suricato-host ios` | The same on the iOS simulator (macOS with Xcode). |
 | `suricato-host start` | Sync the host and start both servers, without touching a device. Handy when the app is already open. |
 | `suricato-host sync` | Only clone or update the host and install its dependencies. Good for preparing a machine ahead of time. |
+| `suricato-host debug` | Open React Native DevTools for the host that is already running, from another terminal or a script. Same as pressing `j`. |
 | `suricato-host doctor [android\|ios]` | Check Node, git, package managers, access to the host repository, ports and devices, with a fix for every problem. |
 | `suricato-host clean` | Remove the cached clone of the current ref. `--all` removes the whole cache. |
+
+### Keys while the servers run
+
+| Key | What it does |
+|---|---|
+| `j` | Open React Native DevTools for the host. The mini app runs in the same JavaScript runtime, so its code is there too. |
+| `Ctrl+C` | Stop both servers. |
+
+The keys work once `Ready` shows up, and only in an interactive terminal: in CI, or with `< /dev/null`, stdin is left alone. While they are on, `Ctrl+Z` does not suspend the process.
+
+`j` and `suricato-host debug` call `POST /open-debugger` on `host.port`, an endpoint of the React Native dev server, so the host has to be a React Native app running a debug build. With more than one app connected, DevTools opens for the last one.
 
 ## Flags and environment variables
 
@@ -330,7 +342,7 @@ Need a value suricato-host already knows, like the device it picked? See [Variab
 | `SURICATO_HOST_HOME` | Where the cache lives. Default: `~/.suricato-host`. |
 | `NO_COLOR` | Turn colors off. |
 
-Exit codes: `0` ok (Ctrl+C included), `1` config or arguments, `2` environment (missing tool, no device, port in use), `3` git, `4` a command failed or a dev server died, `5` timeout waiting for a port.
+Exit codes: `0` ok (Ctrl+C included), `1` config or arguments, `2` environment (missing tool, no device, port in use, no app or host for `debug`), `3` git, `4` a command failed or a dev server died, `5` timeout waiting for a port.
 
 ## What happens on each run
 
@@ -535,7 +547,13 @@ The host repository is private and your git cannot read it. Check with `git ls-r
 <details>
 <summary><b>The dev server keyboard shortcuts do not work</b></summary>
 
-The servers run in the background with their output piped, so their keyboard shortcuts are off. Reload from the device instead (the dev menu, or `R` `R` on Android).
+The servers run in the background with their output piped, so their own keyboard shortcuts are off. suricato-host answers to `j` (React Native DevTools) and `Ctrl+C`. For the rest, use the device (the dev menu, or `R` `R` on Android to reload).
+</details>
+
+<details>
+<summary><b>No compatible app is connected to the host</b></summary>
+
+React Native DevTools needs an app connected to the host dev server. Open a debug build of the app and check that it reaches the host port (on Android, `adb reverse tcp:8081 tcp:8081`), then press `j` again. A host that is not a React Native dev server gives the same answer, because it does not have the endpoint.
 </details>
 
 ## FAQ

@@ -6,12 +6,13 @@ import { createLogger } from '../logger/create-logger.js'
 import { createExec } from '../processes/exec.js'
 import { EXIT_CODES, isCliError } from './cli-error.js'
 import { clean } from './commands/clean.js'
+import { debug } from './commands/debug.js'
 import { doctor } from './commands/doctor.js'
 import { android, ios, start, sync } from './commands/flow-commands.js'
 import { createHelpText } from './help-text.js'
 import { parseArguments } from './parse-arguments.js'
 
-const COMMAND_HANDLERS = { android, clean, doctor, ios, start, sync }
+const COMMAND_HANDLERS = { android, clean, debug, doctor, ios, start, sync }
 
 const readVersion = () => JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8')).version
 

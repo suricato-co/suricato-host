@@ -53,7 +53,7 @@ const runFlow = async ({ context, platform = null, stage }) => {
 
   stepper.finish()
 
-  await keepServersRunning({ lifecycle, logger, servers: [miniAppServer, hostServer] })
+  await keepServersRunning({ lifecycle, logger, port: host.port, servers: [miniAppServer, hostServer] })
 }
 
 export { runFlow }
