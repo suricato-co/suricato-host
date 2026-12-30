@@ -36,7 +36,7 @@ suricato-host 0.1.3
   ready in 2.5s (7.6 MB)
 [7/7] Native code unchanged, opening com.acme.superapp
 
-✔ Ready. Press j to open DevTools, Ctrl+C to stop.
+✔ Ready. Press r to reload, j to open DevTools, Ctrl+C to stop.
 ```
 
 > As mensagens do terminal são em inglês. Esta página explica tudo em português.
@@ -311,6 +311,7 @@ Precisa de um valor que o suricato-host já conhece, como o aparelho que ele esc
 | `suricato-host start` | Sincroniza o host e sobe os dois servidores, sem mexer em aparelho. Útil quando o app já está aberto. |
 | `suricato-host sync` | Só clona ou atualiza o host e instala as dependências. Bom para preparar uma máquina com antecedência. |
 | `suricato-host debug` | Abre o React Native DevTools do host que já está rodando, a partir de outro terminal ou de um script. O mesmo que apertar `j`. |
+| `suricato-host reload` | Recarrega os apps conectados ao host que já está rodando. O mesmo que apertar `r`. |
 | `suricato-host doctor [android\|ios]` | Confere Node, git, gerenciadores de pacotes, acesso ao repositório do host, portas e aparelhos, com a correção de cada problema. |
 | `suricato-host clean` | Remove o clone do ref atual do cache. Com `--all`, remove o cache inteiro. |
 
@@ -318,12 +319,15 @@ Precisa de um valor que o suricato-host já conhece, como o aparelho que ele esc
 
 | Tecla | O que faz |
 |---|---|
+| `r` | Recarrega todos os apps conectados ao host. |
 | `j` | Abre o React Native DevTools do host. O mini app roda no mesmo runtime JavaScript, então o código dele também aparece lá. |
 | `Ctrl+C` | Encerra os dois servidores. |
 
 As teclas funcionam depois do `Ready`, e só em terminal interativo: no CI, ou com `< /dev/null`, o stdin não é tocado. Enquanto elas estão ativas, o `Ctrl+Z` não suspende o processo.
 
 O `j` e o `suricato-host debug` chamam `POST /open-debugger` na `host.port`, um endpoint do dev server do React Native, então o host precisa ser um app React Native rodando em build de debug. Com mais de um app conectado, o DevTools abre para o último.
+
+O `r` e o `suricato-host reload` chamam `POST /reload` na mesma porta. O dev server aceita o pedido mesmo sem app conectado, então o `Reload sent` não prova que algum app recarregou: com o Re.Pack, o log do host avisa quando ninguém estava ouvindo.
 
 ## Flags e variáveis de ambiente
 
@@ -344,7 +348,7 @@ O `j` e o `suricato-host debug` chamam `POST /open-debugger` na `host.port`, um 
 | `SURICATO_HOST_HOME` | Onde fica o cache. Padrão: `~/.suricato-host`. |
 | `NO_COLOR` | Desliga as cores. |
 
-Códigos de saída: `0` ok (Ctrl+C incluído), `1` config ou argumentos, `2` ambiente (ferramenta ausente, nenhum aparelho, porta ocupada, nenhum app ou host para o `debug`), `3` git, `4` um comando falhou ou um dev server morreu, `5` timeout esperando uma porta.
+Códigos de saída: `0` ok (Ctrl+C incluído), `1` config ou argumentos, `2` ambiente (ferramenta ausente, nenhum aparelho, porta ocupada, nenhum app para o `debug`, nenhum host para o `debug` ou o `reload`), `3` git, `4` um comando falhou ou um dev server morreu, `5` timeout esperando uma porta.
 
 ## O que acontece em cada execução
 
@@ -549,7 +553,7 @@ O repositório do host é privado e o seu git não consegue ler. Teste com `git 
 <details>
 <summary><b>Os atalhos de teclado do dev server não funcionam</b></summary>
 
-Os servidores rodam em segundo plano com a saída canalizada, então os atalhos deles ficam desligados. O suricato-host responde ao `j` (React Native DevTools) e ao `Ctrl+C`. Para o resto, use o aparelho (menu de dev, ou `R` `R` no Android para recarregar).
+Os servidores rodam em segundo plano com a saída canalizada, então os atalhos deles ficam desligados. O suricato-host responde ao `r` (recarregar), ao `j` (React Native DevTools) e ao `Ctrl+C`. Para o resto, use o menu de dev no aparelho.
 </details>
 
 <details>

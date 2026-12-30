@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util'
 
 import { createCliError, EXIT_CODES } from './cli-error.js'
 
-const COMMANDS = ['android', 'clean', 'debug', 'doctor', 'ios', 'start', 'sync']
+const COMMANDS = ['android', 'clean', 'debug', 'doctor', 'ios', 'reload', 'start', 'sync']
 
 const OPTIONS = {
   'all': { type: 'boolean' },
@@ -26,6 +26,7 @@ const ALLOWED_FLAGS = {
   debug: ['config', 'verbose'],
   doctor: ['config', 'verbose'],
   ios: [...SYNC_FLAGS, 'device', 'rebuild'],
+  reload: ['config', 'verbose'],
   start: SYNC_FLAGS,
   sync: SYNC_FLAGS
 }

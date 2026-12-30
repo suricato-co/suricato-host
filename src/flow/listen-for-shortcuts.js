@@ -1,6 +1,6 @@
 import readline from 'node:readline'
 
-const listenForShortcuts = ({ onOpenDebugger, onStop, stdin = process.stdin }) => {
+const listenForShortcuts = ({ onOpenDebugger, onReload, onStop, stdin = process.stdin }) => {
   if (!stdin.isTTY) {
     return () => {}
   }
@@ -12,8 +12,16 @@ const listenForShortcuts = ({ onOpenDebugger, onStop, stdin = process.stdin }) =
       return
     }
 
-    if (!key.ctrl && !key.meta && key.name === 'j') {
+    if (key.ctrl || key.meta) {
+      return
+    }
+
+    if (key.name === 'j') {
       onOpenDebugger()
+    }
+
+    if (key.name === 'r') {
+      onReload()
     }
   }
 

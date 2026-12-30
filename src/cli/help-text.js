@@ -10,10 +10,12 @@ ${colors.bold('Commands')}
   start           Sync the host and start both dev servers, without touching a device
   sync            Clone or update the host and install its dependencies
   debug           Open React Native DevTools for the host that is already running
+  reload          Reload the apps connected to the host that is already running
   doctor [os]     Check your environment (os: android or ios)
   clean           Remove the cached host clone for the current ref
 
 ${colors.bold('Keys, once both servers are ready')}
+  r               Reload the connected apps
   j               Open React Native DevTools
   Ctrl+C          Stop both servers
 

@@ -1,18 +1,20 @@
 import { jest } from '@jest/globals'
 
 import { listenForShortcuts } from './listen-for-shortcuts.js'
-import { ALT_J, createStdin, CTRL_C, press } from './shortcuts.fixtures.js'
+import { ALT_J, createStdin, CTRL_C, CTRL_R, press } from './shortcuts.fixtures.js'
 
 const setup = (options) => {
   const stdin = createStdin(options)
 
   const onOpenDebugger = jest.fn()
 
+  const onReload = jest.fn()
+
   const onStop = jest.fn()
 
-  const stopListening = listenForShortcuts({ onOpenDebugger, onStop, stdin })
+  const stopListening = listenForShortcuts({ onOpenDebugger, onReload, onStop, stdin })
 
-  return { onOpenDebugger, onStop, stdin, stopListening }
+  return { onOpenDebugger, onReload, onStop, stdin, stopListening }
 }
 
 describe('listenForShortcuts', () => {
@@ -22,6 +24,18 @@ describe('listenForShortcuts', () => {
     await press(stdin, 'j')
 
     expect(onOpenDebugger).toHaveBeenCalledTimes(1)
+
+    expect(onStop).not.toHaveBeenCalled()
+  })
+
+  it('reloads on r', async () => {
+    const { onOpenDebugger, onReload, onStop, stdin } = setup()
+
+    await press(stdin, 'r')
+
+    expect(onReload).toHaveBeenCalledTimes(1)
+
+    expect(onOpenDebugger).not.toHaveBeenCalled()
 
     expect(onStop).not.toHaveBeenCalled()
   })
@@ -37,13 +51,17 @@ describe('listenForShortcuts', () => {
   })
 
   it('ignores the other keys', async () => {
-    const { onOpenDebugger, onStop, stdin } = setup()
+    const { onOpenDebugger, onReload, onStop, stdin } = setup()
 
-    await press(stdin, 'rdc1 \r')
+    await press(stdin, 'dc1 \r')
 
     await press(stdin, ALT_J)
 
+    await press(stdin, CTRL_R)
+
     expect(onOpenDebugger).not.toHaveBeenCalled()
+
+    expect(onReload).not.toHaveBeenCalled()
 
     expect(onStop).not.toHaveBeenCalled()
   })

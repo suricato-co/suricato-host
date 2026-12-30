@@ -1,4 +1,5 @@
 import { createCliError, EXIT_CODES } from '../cli/cli-error.js'
+import { createUnreachableError } from './create-unreachable-error.js'
 
 const createDebuggerError = ({ port, result }) => {
   if (result === 'no-app') {
@@ -10,11 +11,7 @@ const createDebuggerError = ({ port, result }) => {
   }
 
   if (result === 'unreachable') {
-    return createCliError({
-      exitCode: EXIT_CODES.environment,
-      hint: `Check that the host is running on port ${port}, for example with \`suricato-host start\`.`,
-      message: `The host dev server did not answer on port ${port}.`
-    })
+    return createUnreachableError(port)
   }
 
   return createCliError({

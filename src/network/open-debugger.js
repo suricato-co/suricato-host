@@ -1,16 +1,15 @@
+import { postToHost } from './post-to-host.js'
+
 const STATUS_RESULTS = { 200: 'opened', 404: 'no-app' }
 
-const openDebugger = async ({ fetchImpl = fetch, port, timeout = 10000 }) => {
-  try {
-    const response = await fetchImpl(`http://localhost:${port}/open-debugger`, {
-      method: 'POST',
-      signal: AbortSignal.timeout(timeout)
-    })
+const openDebugger = async ({ fetchImpl, port, timeout }) => {
+  const status = await postToHost({ fetchImpl, path: '/open-debugger', port, timeout })
 
-    return STATUS_RESULTS[response.status] ?? 'failed'
-  } catch {
+  if (status === null) {
     return 'unreachable'
   }
+
+  return STATUS_RESULTS[status] ?? 'failed'
 }
 
 export { openDebugger }

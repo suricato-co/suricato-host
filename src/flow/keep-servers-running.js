@@ -1,33 +1,35 @@
 import { openDebugger } from '../network/open-debugger.js'
+import { reloadApp } from '../network/reload-app.js'
 import { createDebuggerError } from './create-debugger-error.js'
+import { createReloadError } from './create-reload-error.js'
 import { listenForShortcuts } from './listen-for-shortcuts.js'
 import { createServerDiedError } from './serve-apps.js'
 
-const createDebuggerShortcut = ({ fetchImpl, lifecycle, logger, port }) => {
-  let opening = false
+const createShortcut = ({ createError, lifecycle, logger, port, run, successMessage, successResult }) => {
+  let running = false
 
   return async () => {
-    if (opening) {
+    if (running) {
       return
     }
 
-    opening = true
+    running = true
 
-    const result = await openDebugger({ fetchImpl, port })
+    const result = await run()
 
-    opening = false
+    running = false
 
     if (lifecycle.isStopping()) {
       return
     }
 
-    if (result === 'opened') {
-      logger.success('Opening React Native DevTools')
+    if (result === successResult) {
+      logger.success(successMessage)
 
       return
     }
 
-    const { hint, message } = createDebuggerError({ port, result })
+    const { hint, message } = createError({ port, result })
 
     logger.warn(message)
 
@@ -36,14 +38,31 @@ const createDebuggerShortcut = ({ fetchImpl, lifecycle, logger, port }) => {
 }
 
 const keepServersRunning = async ({ fetchImpl, lifecycle, logger, port, servers, stdin = process.stdin }) => {
-  const shortcuts = stdin.isTTY ? 'Press j to open DevTools, Ctrl+C to stop.' : 'Press Ctrl+C to stop.'
+  const shortcuts = stdin.isTTY ? 'Press r to reload, j to open DevTools, Ctrl+C to stop.' : 'Press Ctrl+C to stop.'
 
   logger.info('')
 
   logger.success(`${logger.colors.bold('Ready.')} ${shortcuts}`)
 
   const stopListening = listenForShortcuts({
-    onOpenDebugger: createDebuggerShortcut({ fetchImpl, lifecycle, logger, port }),
+    onOpenDebugger: createShortcut({
+      createError: createDebuggerError,
+      lifecycle,
+      logger,
+      port,
+      run: () => openDebugger({ fetchImpl, port }),
+      successMessage: 'Opening React Native DevTools',
+      successResult: 'opened'
+    }),
+    onReload: createShortcut({
+      createError: createReloadError,
+      lifecycle,
+      logger,
+      port,
+      run: () => reloadApp({ fetchImpl, port }),
+      successMessage: 'Reload sent to the connected apps',
+      successResult: 'sent'
+    }),
     onStop: () => lifecycle.stop('signal'),
     stdin
   })

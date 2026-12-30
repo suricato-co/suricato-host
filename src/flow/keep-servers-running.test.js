@@ -61,7 +61,7 @@ describe('keepServersRunning', () => {
   it('announces the shortcuts and stops on Ctrl+C with the terminal restored', async () => {
     const { lifecycle, readOutput, running, stdin } = setup()
 
-    expect(readOutput()).toContain('Ready. Press j to open DevTools, Ctrl+C to stop.')
+    expect(readOutput()).toContain('Ready. Press r to reload, j to open DevTools, Ctrl+C to stop.')
 
     await press(stdin, CTRL_C)
 
@@ -100,6 +100,30 @@ describe('keepServersRunning', () => {
     await press(stdin, 'j')
 
     expect(fetchImpl).toHaveBeenCalledTimes(2)
+
+    await lifecycle.stop('signal')
+
+    await running
+  })
+
+  it('reloads through the host port', async () => {
+    const { answer, fetchImpl, lifecycle, readOutput, running, stdin } = setup()
+
+    await press(stdin, 'r')
+
+    expect(fetchImpl).toHaveBeenCalledWith('http://localhost:8099/reload', expect.objectContaining({ method: 'POST' }))
+
+    await answer(200)
+
+    expect(readOutput()).toContain('Reload sent to the connected apps')
+
+    await press(stdin, 'r')
+
+    await answer(500)
+
+    expect(readOutput()).toContain('The host dev server did not accept the reload.')
+
+    expect(lifecycle.isStopping()).toBe(false)
 
     await lifecycle.stop('signal')
 

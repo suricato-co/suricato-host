@@ -22,6 +22,8 @@ const press = async (stdin, text) => {
 
 const CTRL_C = '\u0003'
 
+const CTRL_R = '\u0012'
+
 const ALT_J = '\u001bj'
 
-export { ALT_J, createStdin, CTRL_C, press }
+export { ALT_J, createStdin, CTRL_C, CTRL_R, press }
