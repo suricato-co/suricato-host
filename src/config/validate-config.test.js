@@ -33,7 +33,7 @@ describe('validateConfig', () => {
         startTimeout: 60000,
         warmup: false
       },
-      miniApp: { env: { A: '1' }, name: 'cart', start: 'pnpm start', startTimeout: 1000 }
+      miniApp: { env: { A: '1' }, liveReload: true, name: 'cart', start: 'pnpm start', startTimeout: 1000 }
     })
 
     expect(collectProblems(config)).toEqual([])
@@ -51,7 +51,7 @@ describe('validateConfig', () => {
   it('explains wrong types with the value it got', () => {
     const problems = collectProblems(createConfig({
       host: { android: { extraPorts: ['9002'] }, mode: 'prebuilt', port: '8081', warmup: true },
-      miniApp: { env: 'A=1' }
+      miniApp: { env: 'A=1', liveReload: 'yes' }
     }))
 
     expect(problems).toEqual([
@@ -59,7 +59,8 @@ describe('validateConfig', () => {
       'host.mode must be one of "source", got "prebuilt"',
       'host.port must be a port number between 1 and 65535, got "8081"',
       'host.warmup must be a path like "/index.bundle?platform={platform}" or false, got true',
-      'miniApp.env must be an object of variables, like { LOCAL_REMOTES: \'cart\' }, got "A=1"'
+      'miniApp.env must be an object of variables, like { LOCAL_REMOTES: \'cart\' }, got "A=1"',
+      'miniApp.liveReload must be true or false, got "yes"'
     ])
   })
 

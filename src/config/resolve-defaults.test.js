@@ -24,6 +24,7 @@ describe('resolveMiniApp', () => {
 
     expect(miniApp).toEqual(expect.objectContaining({
       env: {},
+      liveReload: false,
       name: 'cart',
       port: 9001,
       start: 'yarn run start',
@@ -34,7 +35,9 @@ describe('resolveMiniApp', () => {
   it('keeps what the config says', async () => {
     const directory = createDirectory({ 'package.json': '{"name":"cart"}' })
 
-    const miniApp = await resolveMiniApp({ name: 'home', port: 9001, start: 'pnpm start' }, directory)
+    const miniApp = await resolveMiniApp({ liveReload: true, name: 'home', port: 9001, start: 'pnpm start' }, directory)
+
+    expect(miniApp.liveReload).toBe(true)
 
     expect(miniApp.name).toBe('home')
 

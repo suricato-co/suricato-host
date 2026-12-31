@@ -57,6 +57,8 @@ const suggest = (name, candidates) => {
 
 const checkValue = (rule, value, at) => {
   switch (rule.type) {
+    case 'boolean':
+      return typeof value === 'boolean' ? [] : [`${at} must be true or false, got ${describe(value)}`]
     case 'env':
       return isPlainObject(value) ? [] : [`${at} must be an object of variables, like { LOCAL_REMOTES: 'cart' }, got ${describe(value)}`]
     case 'enum':

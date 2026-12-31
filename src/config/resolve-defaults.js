@@ -19,6 +19,7 @@ const resolveMiniApp = async (miniApp, directory) => {
   return {
     directory,
     env: miniApp.env ?? {},
+    liveReload: miniApp.liveReload ?? false,
     name: miniApp.name ?? (packageJson?.name ? stripScope(packageJson.name) : path.basename(directory)),
     packageManager,
     port: miniApp.port,

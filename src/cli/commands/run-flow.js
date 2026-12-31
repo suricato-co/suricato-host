@@ -5,6 +5,7 @@ import { keepServersRunning } from '../../flow/keep-servers-running.js'
 import { prepareHost } from '../../flow/prepare-host.js'
 import { runOnDevice } from '../../flow/run-on-device.js'
 import { serveApps } from '../../flow/serve-apps.js'
+import { startLiveReload } from '../../flow/start-live-reload.js'
 
 const TOTAL_STEPS = {
   device: 7,
@@ -43,17 +44,23 @@ const runFlow = async ({ context, platform = null, stage }) => {
     return
   }
 
-  if (stage === 'device') {
-    await runOnDevice({ env, exec, flags, host, lifecycle, logger, miniApp, nextStep: stepper.nextStep, platform, stateFile })
+  const stopLiveReload = miniApp.liveReload ? startLiveReload({ hostPort: host.port, lifecycle, logger, miniAppPort: miniApp.port }) : () => {}
 
-    if (lifecycle.isStopping()) {
-      return
+  try {
+    if (stage === 'device') {
+      await runOnDevice({ env, exec, flags, host, lifecycle, logger, miniApp, nextStep: stepper.nextStep, platform, stateFile })
+
+      if (lifecycle.isStopping()) {
+        return
+      }
     }
+
+    stepper.finish()
+
+    await keepServersRunning({ lifecycle, logger, port: host.port, servers: [miniAppServer, hostServer] })
+  } finally {
+    stopLiveReload()
   }
-
-  stepper.finish()
-
-  await keepServersRunning({ lifecycle, logger, port: host.port, servers: [miniAppServer, hostServer] })
 }
 
 export { runFlow }

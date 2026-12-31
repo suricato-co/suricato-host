@@ -37,6 +37,7 @@ const SCHEMA = {
   miniApp: {
     fields: {
       env: { type: 'env' },
+      liveReload: { type: 'boolean' },
       name: { type: 'string' },
       port: { required: true, type: 'port' },
       start: { type: 'string' },
