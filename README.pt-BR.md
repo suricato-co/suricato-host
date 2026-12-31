@@ -234,7 +234,28 @@ export default defineConfig({
 | `name` | | tirado do seu `package.json` ([como](#padrões-o-que-o-suricato-host-preenche)) | Usado no prefixo dos logs. |
 | `start` | | `npm run start`, com o seu gerenciador ([como](#padrões-o-que-o-suricato-host-preenche)) | Sobe o dev server do seu mini app (roda no diretório atual). |
 | `env` | | `{}` | Variáveis com que o dev server do seu mini app sobe. |
+| `liveReload` | | `false` | Recarrega o app inteiro cada vez que o seu mini app recompila. Só para Re.Pack, e só quando o Fast Refresh não funciona ([quando usar](#live-reload)). |
 | `startTimeout` | | `120000` | Milissegundos para a `port` responder. |
+
+### Live reload
+
+Com o Re.Pack, salvar um arquivo do seu mini app já atualiza o app: o Re.Pack põe um cliente de Fast Refresh dentro do container do mini app, ligado na `miniApp.port`. Ele troca o componente e mantém a tela e o estado. Deixe o `liveReload` desligado.
+
+Se o Fast Refresh não funciona no seu projeto, [descubra primeiro o motivo](#um-arquivo-salvo-não-chega-ao-app). Enquanto não corrige, ligue o live reload:
+
+```js
+miniApp: {
+  liveReload: true,
+  port: 9001
+}
+```
+
+O suricato-host passa a ouvir as compilações do dev server do seu mini app e pede o reload ao host, o mesmo que apertar `r`. Conheça os limites:
+
+- Ele recarrega o app inteiro, então você perde a tela atual e o estado dela.
+- A primeira compilação não recarrega: ela é o app carregando o seu mini app.
+- Um erro de sintaxe também recarrega, porque o Re.Pack avisa que essa compilação terminou do mesmo jeito.
+- Ele precisa de um dev server do Re.Pack na `miniApp.port`. Com outro bundler, o suricato-host mostra um aviso e segue sem ele.
 
 ### Dizendo ao host para carregar o seu mini app (`env`)
 
@@ -450,6 +471,7 @@ Quando você deixa um campo de fora, o suricato-host preenche. Escreva o campo p
 | `miniApp.name` | o `name` do seu `package.json` sem o escopo | `"@acme/cart"` vira `cart`. Sem `name`, o nome da pasta. |
 | `host.nativePaths` | `android`, `ios` e `package.json` | Só os que existem na raiz do host. |
 | `host.startTimeout`, `miniApp.startTimeout` | `120000` | Dois minutos. |
+| `miniApp.liveReload` | `false` | Desligado: quem atualiza o app é o Fast Refresh do próprio Re.Pack. |
 | `host.warmup` | `/index.bundle?platform={platform}&dev=true` | Veja [O warm-up](#o-warm-up). |
 
 ### O warm-up
@@ -548,6 +570,39 @@ O aparelho tem uma build do app assinada com outra chave (por exemplo, a da loja
 <summary><b>Permission denied (publickey) ao clonar</b></summary>
 
 O repositório do host é privado e o seu git não consegue ler. Teste com `git ls-remote <repository>`. Peça acesso de leitura, ou configure chaves SSH ou o `gh auth setup-git`.
+</details>
+
+<a id="um-arquivo-salvo-não-chega-ao-app"></a>
+<details>
+<summary><b>Salvei um arquivo do mini app e o app não mudou</b></summary>
+
+Isto vale para o Re.Pack. O container do mini app tem o próprio cliente de Fast Refresh, ligado na `miniApp.port`, e não na porta do host. Procure por ele nos logs do app: aperte `j` e mostre o nível Verbose no console, ou rode `adb logcat -s ReactNativeJS`. Com tudo certo, aparecem duas conexões:
+
+```
+[HMRClient] Connecting... { url: 'ws://localhost:8081/__hmr' }
+[HMRClient] Connecting... { url: 'ws://localhost:9001/__hmr' }
+```
+
+**Nenhuma aparece, ou elas fecharam.** O app já estava aberto quando você rodou o suricato-host de novo e continua com o JavaScript antigo. Aperte `r`.
+
+**Só aparece a porta do host.** O cliente não entrou no seu container. No `rspack.config.mjs` do mini app, confira se:
+
+- `new Repack.RepackPlugin()` está nos `plugins`;
+- o plugin de federação está direto em `plugins`, tem `exposes` e o nome da classe começa com `ModuleFederationPlugin`, como `Repack.plugins.ModuleFederationPluginV2`;
+- `devServer.hot` não é `false`, e o `mode` não está fixo em `production`;
+- o Re.Pack é recente o bastante. A versão que conferimos é a 5.4.6.
+
+Confira também se o host carrega o seu container do localhost, e não um publicado ([como](#dizendo-ao-host-para-carregar-o-seu-mini-app-env)).
+
+**A conexão do mini app está com a porta errada.** O cliente usa a porta da config do dev server. Passe a porta no script de start (`react-native start --port 9001`) ou em `devServer.port`.
+
+**A conexão do mini app falha.** O aparelho não alcança a porta. No Android, rode `adb reverse tcp:9001 tcp:9001`.
+
+**As duas conectam, mas a tela não muda.** Compare o `output.uniqueName` do host e o do mini app. Eles têm que ser diferentes: o React Refresh e os hot updates usam esse nome para distinguir um bundle do outro.
+
+**O app inteiro recarrega toda vez.** O arquivo exporta algo que não é componente. É o comportamento normal do Fast Refresh.
+
+Se não der para corrigir agora, ligue o [live reload](#live-reload).
 </details>
 
 <details>
